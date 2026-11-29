@@ -145,6 +145,8 @@ def _run_agent_standalone(user_message: str) -> Generator:
 
 
 def create_app() -> Flask:
+    from login_gate import require_login
+    require_login()
     app = Flask(__name__)
 
     PAGE = """<!doctype html>

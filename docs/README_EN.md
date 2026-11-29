@@ -80,7 +80,7 @@
 pip install dulus && dulus
 ```
 
-That is it. On first run the setup wizard asks how you want to connect — a **Dulus account** (`/login dulus`, OAuth, no API key to paste), your own provider key, an existing Claude/ChatGPT/Kimi/Grok subscription, or a local Ollama model.
+On first run, sign in or create a free **Dulus account**. Then choose Dulus-hosted models, your own provider key, an existing provider subscription, or local Ollama. If the sign-in service is unreachable, check your connection or `HTTPS_PROXY` and retry. For CI or servers, set `DULUS_API_KEY` to an account key minted with `/login dulus key`.
 
 ### One-liner Installer (recommended)
 

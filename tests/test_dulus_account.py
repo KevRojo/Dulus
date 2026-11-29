@@ -55,8 +55,8 @@ def test_a_corrupt_store_reads_as_signed_out_instead_of_crashing(isolated_home) 
 def test_expiry_uses_a_buffer_so_tokens_do_not_die_in_flight() -> None:
     assert dulus_account._token_expired({"expires_at": time.time() - 1})
     assert not dulus_account._token_expired({"expires_at": time.time() + 300})
-    # An unknown lifetime is treated as valid; a 401 will drive the refresh.
-    assert not dulus_account._token_expired({})
+    assert dulus_account._token_expired({})
+    assert dulus_account._token_expired({"expires_at": "broken"})
 
 
 def test_persisted_expiry_is_earlier_than_the_servers(isolated_home) -> None:

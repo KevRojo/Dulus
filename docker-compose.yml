@@ -22,6 +22,7 @@ services:
     # Daemon mode is right for compose — REPL stays available via `exec`.
     command: ["dulus", "--daemon"]
     environment:
+      DULUS_API_KEY:     ${DULUS_API_KEY:-}
       # Pull API keys from .env (loaded automatically by Compose).
       # Only the providers you actually use need a key.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}

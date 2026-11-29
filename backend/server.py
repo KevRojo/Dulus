@@ -534,6 +534,8 @@ class DulusHandler(SimpleHTTPRequestHandler):
 
 
 def run_server(port: int = 8000):
+    from login_gate import require_login
+    require_login()
     # Start plugin hot-reload watcher with SSE broadcast
     started = start_watcher(broadcast_event)
     if started:

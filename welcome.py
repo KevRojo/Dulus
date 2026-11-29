@@ -9,12 +9,11 @@ not just a tool. Features:
   - The Dulus app offered first -- the latest build for the user's OS, from
     github.com/Dulus-Ai/dulus-updates (app_installer.py does the work)
   - Provider + model selection (Dulus's own router leads the menu)
-  - Guided Dulus account sign-in (OAuth -- no API key to paste)
   - API key prompting (when needed)
   - Soul seeding with personalized personality
   - MemPalace initialization
 
-Usage:
+After Dulus account sign-in:
     from welcome import run_welcome_wizard, is_first_run, show_welcome_banner
     if is_first_run():
         config = run_welcome_wizard(config)
@@ -87,7 +86,7 @@ _WELCOME_MESSAGES = {
         ],
         "no_api_key": [
             "No API key? Run me locally with Ollama -- zero cost, total privacy.",
-            "Sign in with /login dulus to use Fuel for Dulus-hosted models.",
+            "You can also use Fuel from your Dulus account for hosted models.",
         ],
         "tips": [
             "💡 Tip: Type /help anytime to see what I can do!",
@@ -266,7 +265,7 @@ def _get_motivational_quote() -> str:
 # ---------------------------------------------------------------------------
 
 _PROVIDER_MENU = [
-    ("dulus",      "Dulus account (hosted models, Fuel-metered)", "dulus-b-27b",                 False),
+    ("dulus",      "Dulus-hosted models (Fuel-metered)",       "dulus-b-27b",                False),
     ("ollama",     "Ollama (local, free)",                    "gemma3:latest",                  False),
     ("nvidia-web", "NVIDIA NIM (your API key)",               "llama-3.3-70b-instruct",         True),
     ("anthropic",  "Anthropic Claude",                         "claude-sonnet-4-6",              True),
@@ -479,7 +478,7 @@ def show_welcome_banner(user_name: str = "friend", is_returning: bool = False) -
 
 
 def run_welcome_wizard(config: dict) -> dict:
-    """Run the warm, friendly welcome wizard for first-time users.
+    """Configure a first-time user's preferences after the launch sign-in.
 
     Guides new users through a 30-second setup:
       1. Personal greeting with bird art
@@ -497,6 +496,11 @@ def run_welcome_wizard(config: dict) -> dict:
     Returns:
         The updated configuration dictionary.
     """
+    # The CLI has already offered sign-in. Direct callers must have a current
+    # account too, before the app offer or any provider setup can run.
+    from login_gate import require_login
+    require_login(allow_prompt=False)
+
     if not sys.stdin.isatty():
         print("(non-interactive stdin detected -- run `dulus setup` when you have a terminal)")
         return config
@@ -544,7 +548,8 @@ def run_welcome_wizard(config: dict) -> dict:
     if provider == "litellm":
         _setup_litellm(config, default_model)
     elif provider == "dulus":
-        _setup_dulus_account(config, default_model)
+        config["model"] = f"dulus/{default_model}"
+        print("\n  🦅 Dulus-hosted models use Fuel from your account.")
     else:
         _setup_standard_provider(config, provider, default_model, needs_key)
 
@@ -694,29 +699,6 @@ def _setup_litellm(config: dict, default_model: str) -> None:
         if key:
             config[f"{backend}_api_key"] = key
             print(f"  OK Key saved as {backend}_api_key")
-
-
-def _setup_dulus_account(config: dict, default_model: str) -> None:
-    """Link a Dulus account and point the config at a hosted model.
-
-    No provider API key: `/login dulus` runs an OAuth PKCE flow and the
-    control plane meters Fuel per token. Sign-up happens at dulus.ai.
-    """
-    config["model"] = f"dulus/{default_model}"
-    print("\n  🦅 Dulus-hosted models use Fuel from your account.")
-    try:
-        import dulus_account
-        # The launch gate has normally just signed this person in; a second
-        # sign-in would mean approving twice (from a phone, on a server).
-        if dulus_account.session_status(renew=False) == "active":
-            print("  You're signed in to your Dulus account — they're ready to use.")
-            return
-        print("  Sign in now to activate them.")
-        if dulus_account.login(out=sys.stdout) is None:
-            print("  Sign-in incomplete. Run  /login dulus  any time to finish.")
-    except Exception as e:
-        print(f"  (Sign-in skipped: {e})")
-        print("  You can sign in any time with:  /login dulus")
 
 
 def _setup_standard_provider(config: dict, provider: str, default_model: str, needs_key: bool) -> None:
@@ -883,8 +865,7 @@ def _ollama_say_hola(model: str) -> "str | None":
 def _setup_local_ai(config: dict) -> None:
     """First-run local-AI setup: Ollama + a right-sized Qwen model.
 
-    Local models are free, private, and work offline: no API key, no
-    browser, no account.
+    Local inference works offline and uses no provider API key.
     """
     print()
     print("-" * 60)
@@ -912,7 +893,6 @@ def _setup_local_ai(config: dict) -> None:
     ).strip()
     if choice.lower() in ("no", "n", "skip", "later"):
         print("  Skipped local AI. Set it up anytime with `dulus setup` or `/model`.")
-        print("  (Prefer a cloud key or a Dulus account? Both still work.)")
         return
 
     model = choice or rec_tag

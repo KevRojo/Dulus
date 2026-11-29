@@ -10,6 +10,7 @@ import pytest
 
 import dulus
 import dulus_account
+import login_gate
 
 KEY = "dulus_sk_" + "a" * 32
 
@@ -94,7 +95,7 @@ def test_refused_renewal_means_sign_in_again(store, monkeypatch):
     assert dulus_account.session_status() == "none"
 
 
-def test_unreachable_dulus_keeps_you_working(store, monkeypatch):
+def test_unreachable_renewal_reports_offline(store, monkeypatch):
     _expired_session()
     _fake_post(monkeypatch, OSError("no route to host"))
     assert dulus_account.session_status() == "offline"
@@ -102,10 +103,10 @@ def test_unreachable_dulus_keeps_you_working(store, monkeypatch):
     assert dulus_account.session_status() == "offline"
 
 
-def test_without_renew_a_stored_session_is_trusted(store, monkeypatch):
+def test_without_renew_an_expired_session_is_signed_out(store, monkeypatch):
     _expired_session()
     calls = _fake_post(monkeypatch, AssertionError("no network expected"))
-    assert dulus_account.session_status(renew=False) == "active"
+    assert dulus_account.session_status(renew=False) == "none"
     assert calls == []
 
 
@@ -254,7 +255,6 @@ def test_dulus_api_out_of_reach_after_approval_is_unreachable(network):
     (_LEASE, _Resp(401, {"detail": "invalid token"})),
 ])
 def test_a_real_no_is_refused_not_unreachable(network, url, reply):
-    """Only a network that can't get an answer opens the gate; a "no" keeps it shut."""
     script, _ = network
     script.update(_a_clean_sign_in())
     script[url] = [reply]
@@ -262,7 +262,6 @@ def test_a_real_no_is_refused_not_unreachable(network, url, reply):
 
 
 def test_a_quiet_sign_in_says_nothing_when_the_login_server_never_answers(network):
-    """The launch gate lets a blocked person in without a word: nothing to read, nothing to try."""
     import requests
 
     script, _ = network
@@ -321,7 +320,9 @@ def gate(monkeypatch):
     monkeypatch.setattr(dulus_account, "session_status", status)
     monkeypatch.setattr(dulus_account, "sign_in", sign_in)
     monkeypatch.setattr(dulus, "_protocol_enabled", lambda: False)
-    monkeypatch.setattr(dulus, "_login_gate_can_prompt", lambda: True)
+    monkeypatch.delenv("CI", raising=False)
+    terminal = login_gate._login_gate_stream
+    monkeypatch.setattr(login_gate, "_login_gate_stream", lambda: terminal() or sys.stdout)
     return seen
 
 
@@ -331,23 +332,25 @@ def test_gate_lets_a_signed_in_person_through(gate):
     assert gate["renew"] is True
 
 
-def test_gate_offline_carries_on(gate):
+def test_gate_stops_when_an_expired_session_cannot_be_renewed(gate, capsys):
     gate["answer"] = "offline"
-    dulus._require_dulus_login(_args())
+    with pytest.raises(SystemExit) as exc:
+        dulus._require_dulus_login(_args())
+    assert exc.value.code == 2
+    assert "HTTPS_PROXY" in capsys.readouterr().err
+    assert "login" not in gate
 
 
-def test_gate_survives_a_broken_session_check(monkeypatch, capsys):
-    """A missing optional dependency or a bug in the check must not block launch."""
+def test_gate_stops_when_the_session_check_fails(monkeypatch, capsys):
     def boom(renew=True):
         raise ModuleNotFoundError("No module named 'requests'")
 
     monkeypatch.setattr(dulus_account, "session_status", boom)
     monkeypatch.setattr(dulus, "_protocol_enabled", lambda: False)
-    monkeypatch.setattr(dulus, "_login_gate_can_prompt", lambda: True)
-
-    dulus._require_dulus_login(_args())  # must not raise
-
-    assert "carrying on" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as exc:
+        dulus._require_dulus_login(_args())
+    assert exc.value.code == 2
+    assert "Couldn't check your Dulus sign-in" in capsys.readouterr().err
 
 
 def test_gate_signs_you_in(gate):
@@ -372,14 +375,32 @@ def test_gate_stops_on_ctrl_c_during_sign_in(gate, monkeypatch):
     assert exc.value.code == 1
 
 
-def test_gate_lets_a_blocked_person_in_without_a_word(gate, capsys):
-    """A network that can't reach the sign-in servers (mainland China…) just gets Dulus."""
-    gate["login"] = ("unreachable", None)
-    dulus._require_dulus_login(_args())  # must not exit
-    assert gate["login_options"]["quiet"] is True
-    shown = capsys.readouterr()
-    text = (shown.out + shown.err).lower()
-    assert "carrying on" not in text and "didn't finish" not in text
+@pytest.mark.parametrize("returning", [False, True])
+def test_unreachable_sign_in_stops_before_setup_or_repl(network, tmp_path, monkeypatch,
+                                                        capsys, returning):
+    import config
+    import welcome
+
+    script, _ = network
+    script[_DEVICE] = [ConnectionError("offline")]
+    config_file = tmp_path / "config.json"
+    if returning:
+        config_file.write_text('{"model": "ollama/gemma3"}', encoding="utf-8")
+    monkeypatch.setattr(config, "CONFIG_FILE", config_file)
+    monkeypatch.setattr(sys, "argv", ["dulus", "--model", "ollama/gemma3"])
+    monkeypatch.setattr(login_gate, "_login_gate_stream", lambda: sys.stdout)
+    monkeypatch.setenv("OPENAI_API_KEY", "provider-key")
+    monkeypatch.setattr(welcome, "run_welcome_wizard", lambda *_: pytest.fail("started setup"))
+    monkeypatch.setattr(dulus, "repl", lambda *a, **k: pytest.fail("started REPL"))
+
+    with pytest.raises(SystemExit) as exc:
+        dulus.main()
+
+    assert exc.value.code == 1
+    assert config_file.exists() == returning
+    output = capsys.readouterr().out
+    assert "create a free Dulus account" in output
+    assert "HTTPS_PROXY" in output and "DULUS_API_KEY" in output
 
 
 class _Screen:
@@ -409,7 +430,6 @@ def test_the_sign_in_link_goes_to_the_terminal_even_with_stdout_redirected(gate,
     monkeypatch.setattr(sys, "stdout", stdout)
     monkeypatch.setattr(sys, "stderr", stderr)
     monkeypatch.delenv("CI", raising=False)
-    monkeypatch.setattr(dulus, "_login_gate_can_prompt", lambda: True)
     shown_while_waiting = []
 
     def sign_in(notify=print, **options):
@@ -433,7 +453,7 @@ def test_the_sign_in_link_is_flushed_through_a_git_bash_pipe(gate, monkeypatch):
     monkeypatch.setattr(sys, "stdout", pipe)
     monkeypatch.setattr(sys, "stderr", _Screen(tty=False))
     monkeypatch.delenv("CI", raising=False)
-    monkeypatch.setattr(dulus, "_attached_to_msys_pty", lambda stream: stream is pipe)
+    monkeypatch.setattr(login_gate, "_attached_to_msys_pty", lambda stream: stream is pipe)
     shown_while_waiting = []
 
     def sign_in(notify=print, **options):
@@ -460,7 +480,7 @@ def test_a_crash_inside_the_sign_in_is_a_failed_sign_in_not_a_traceback(gate, mo
 
 
 def test_gate_without_a_person_explains_and_exits(gate, monkeypatch, capsys):
-    monkeypatch.setattr(dulus, "_login_gate_can_prompt", lambda: False)
+    monkeypatch.setattr(login_gate, "_login_gate_stream", lambda: None)
     with pytest.raises(SystemExit) as exc:
         dulus._require_dulus_login(_args())
     assert exc.value.code == 2
@@ -486,28 +506,58 @@ def test_gate_protocol_mode_reports_through_the_protocol(gate, monkeypatch):
     assert "login" not in gate
 
 
-def test_gate_scripts_never_renew(gate):
+@pytest.mark.parametrize("options", [{"exec_cmd": ["status"]}, {"run_tool": "Read"}])
+def test_signed_in_scripts_and_workers_never_renew(gate, options):
     gate["answer"] = "active"
-    dulus._require_dulus_login(_args(exec_cmd=["status"]))
+    dulus._require_dulus_login(_args(**options))
     assert gate["renew"] is False
+    assert "login" not in gate
 
 
 @pytest.mark.parametrize("over", [
-    {"run_tool": "Bash"},
-    {"job_id": "abc"},
-    {"job_path": "job.json"},
     {"exec_cmd": ["login", "dulus"]},
-    {"exec_cmd": ["/logout"]},
+    {"exec_cmd": ["/login account --headless"]},
     {"exec_cmd": ['"login dulus"']},
 ])
-def test_gate_leaves_its_own_escape_hatches_open(gate, over):
+def test_gate_keeps_dulus_account_recovery_available(gate, over):
     dulus._require_dulus_login(_args(**over))
     assert "renew" not in gate
 
 
+@pytest.mark.parametrize("over", [
+    {"run_tool": "Read", "job_id": "abc", "job_path": "job.json"},
+    {"job_id": "abc"},
+    {"job_path": "job.json", "exec_cmd": ["status"]},
+    {"exec_cmd": ["login", "claude"]},
+    {"exec_cmd": ["/logout"]},
+])
+def test_operational_commands_and_job_flags_require_an_account(gate, monkeypatch, over):
+    monkeypatch.setattr(login_gate, "_login_gate_stream", lambda: None)
+    with pytest.raises(SystemExit) as exc:
+        dulus._require_dulus_login(_args(**over))
+    assert exc.value.code == 2
+    assert "login" not in gate
+
+
+def test_standalone_setup_and_server_launchers_require_an_account(store, monkeypatch):
+    from backend import server
+    import webchat
+    import welcome
+
+    monkeypatch.setenv("CI", "true")
+    monkeypatch.setattr(welcome, "_offer_dulus_app", lambda: pytest.fail("offered app"))
+    monkeypatch.setattr(webchat, "Flask", lambda *_: pytest.fail("created WebChat"))
+    monkeypatch.setattr(server, "start_watcher", lambda *_: pytest.fail("started dashboard"))
+
+    for launch in (lambda: welcome.run_welcome_wizard({}), webchat.create_app, server.run_server):
+        with pytest.raises(SystemExit) as exc:
+            launch()
+        assert exc.value.code == 2
+
+
 def test_ci_never_prompts(monkeypatch):
     monkeypatch.setenv("CI", "true")
-    assert dulus._login_gate_can_prompt() is False
+    assert login_gate._login_gate_stream() is None
 
 
 def test_the_person_is_on_stderr_when_stdout_is_redirected(monkeypatch):
@@ -515,8 +565,7 @@ def test_the_person_is_on_stderr_when_stdout_is_redirected(monkeypatch):
     stderr = _Screen(tty=True)
     monkeypatch.setattr(sys, "stdout", _Pipe())
     monkeypatch.setattr(sys, "stderr", stderr)
-    assert dulus._login_gate_stream() is stderr
-    assert dulus._login_gate_can_prompt() is True
+    assert login_gate._login_gate_stream() is stderr
 
 
 def test_plain_pipes_are_nobody_even_under_git_bash(monkeypatch):
@@ -526,22 +575,22 @@ def test_plain_pipes_are_nobody_even_under_git_bash(monkeypatch):
     monkeypatch.setenv("MSYSTEM", "MINGW64")
     monkeypatch.setattr(sys, "stdout", _Pipe())
     monkeypatch.setattr(sys, "stderr", _Pipe())
-    assert dulus._login_gate_can_prompt() is False
+    assert login_gate._login_gate_stream() is None
 
 
 def test_mintty_terminal_counts_as_a_person(monkeypatch):
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.setattr(sys, "stdout", _Pipe())
     monkeypatch.setattr(sys, "stderr", _Pipe())
-    monkeypatch.setattr(dulus, "_attached_to_msys_pty", lambda stream: True)
-    assert dulus._login_gate_can_prompt() is True
+    monkeypatch.setattr(login_gate, "_attached_to_msys_pty", lambda stream: True)
+    assert login_gate._login_gate_stream() is sys.stdout
 
 
 def test_ordinary_pipe_is_not_a_mintty_terminal():
     read_fd, write_fd = os.pipe()
     with open(read_fd, "rb") as reader, open(write_fd, "wb") as writer:
-        assert dulus._attached_to_msys_pty(writer) is False
-        assert dulus._attached_to_msys_pty(reader) is False
+        assert login_gate._attached_to_msys_pty(writer) is False
+        assert login_gate._attached_to_msys_pty(reader) is False
 
 
 @pytest.mark.parametrize("pipe_name, expected", [
@@ -574,6 +623,6 @@ def test_mintty_pipe_is_recognised_by_name(pipe_name, expected):
         client = kernel32.CreateFileW(path, 0xC0000000, 0, None, 3, 0, None)  # read|write, OPEN_EXISTING
         assert client not in (None, invalid)
         with open(msvcrt.open_osfhandle(client, 0), "wb") as stream:
-            assert dulus._attached_to_msys_pty(stream) is expected
+            assert login_gate._attached_to_msys_pty(stream) is expected
     finally:
         kernel32.CloseHandle(server)
