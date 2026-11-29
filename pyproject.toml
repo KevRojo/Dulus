@@ -209,6 +209,7 @@ py-modules = [
     "governance",
     "input",
     "license_manager",
+    "login_gate",
     "model_params",
     "paste_placeholders",
     "personality_config",

@@ -1641,50 +1641,6 @@ def _theme_accent(config: dict):
         return None
 
 
-def _print_login_nag(config: dict) -> None:
-    """Boot nudge: /fuel + OpenAI-compatible endpoint + live drops.
-
-    No premium / binary / GUI pitch — public stays free. Points people at
-    `/fuel`, the OpenAI-compatible control plane, and today's model drop.
-    Best-effort — never breaks boot. Still skips when already signed in
-    (they already know the path).
-    """
-    try:
-        import dulus_account
-        store = dulus_account.load_store()
-        if store.get("access_token") and not dulus_account._token_expired(store):
-            return  # signed in — no nag
-    except Exception:
-        pass  # can't tell → show it
-    try:
-        accent = _theme_accent(config) or "cyan"
-    except Exception:
-        accent = "cyan"
-    try:
-        from cli_animations.ansi import gradient_text, ORANGE, CYAN
-        dx_url = "https://tinyurl.com/DulusDexScreener"
-        styled_dx_url = gradient_text(dx_url, ORANGE, CYAN)
-        api_url = gradient_text("https://control.dulus.ai/v1", ORANGE, CYAN)
-
-        # Fuel + OpenAI-compatible + today's uncensored drop. No premium pitch.
-        print(clr("  ⛽ Fuel is LIVE — buy $DULUS, load Fuel, run the router.", accent))
-        print("     " + clr("/login dulus", "cyan", "bold")
-              + "  → free account  ·  "
-              + clr("/fuel", "cyan", "bold")
-              + "  → balance + reload QR (Phantom/Solflare)")
-        print("     OpenAI-compatible endpoint → " + api_url)
-        print("     " + clr("TODAY", "yellow", "bold")
-              + ": " + clr("Qwen UNCENSORED", "cyan", "bold")
-              + " drops on our endpoint. Stock Fuel now.")
-        print(clr("     You can also use your own provider credentials or a local model.", "dim"))
-        print()
-        print("  Buy $DULUS now:")
-        print(f"  {styled_dx_url}")
-        print()
-    except Exception:
-        pass
-
-
 def _print_dulus_banner(config: dict, with_logo: bool = True) -> None:
     """Reprint the Dulus logo, session card, and creator signature."""
     from providers import detect_provider
@@ -11549,13 +11505,6 @@ def repl(config: dict, initial_prompt: str | None = None):
                 print(msg)
         print()
 
-        # Fuel + OpenAI-compat + live drop nudge (until signed in).
-        # Premium / binary / GUI pitch intentionally removed — public stays free.
-        try:
-            _print_login_nag(config)
-        except Exception:
-            pass
-
         # ── Dulus Radio ON AIR (default) ────────────────────────────────────
         # Don't make humans type /news to hear us. Latest 3 dispatches, radio
         # format, every interactive boot. /news still works for more/all.
@@ -11625,30 +11574,6 @@ def repl(config: dict, initial_prompt: str | None = None):
                             info("  Run /update pip now to upgrade.")
                 except Exception:
                     pass  # never let the update check break the boot
-
-        # Soft nudge for users with no usable model route configured. If no
-        # cloud API key is set and no Dulus account is linked, point at the
-        # two supported paths instead of leaving them on a dead default.
-        # Only fires on the standard REPL start (not when bg/daemon).
-        try:
-            _has_any_api_key = any(
-                config.get(f"{p}_api_key") for p in
-                ("anthropic", "openai", "gemini", "kimi", "deepseek", "moonshot")
-            )
-            try:
-                import dulus_account as _acct
-                _has_account = bool(_acct.load_store().get("access_token"))
-            except Exception:
-                _has_account = False
-            if not _has_any_api_key and not _has_account and not _first_run_doctor_pending:
-                print()
-                print(clr("  💡 No model route configured yet — run ", "yellow") +
-                      clr("/login dulus", "yellow", "bold") +
-                      clr(" for a Dulus account, or ", "yellow") +
-                      clr("/config <provider>_api_key=…", "yellow", "bold") +
-                      clr(" to bring your own key.", "yellow"))
-        except Exception:
-            pass
 
     query_lock = threading.RLock()
     config["_query_lock"] = query_lock
@@ -13312,145 +13237,18 @@ def repl(config: dict, initial_prompt: str | None = None):
 
 # ── Entry point ────────────────────────────────────────────────────────────
 
-def _attached_to_msys_pty(stream) -> bool:
-    """Is this stream a mintty terminal (Git Bash, MSYS2, Cygwin)?
-
-    mintty hands Windows programs a named pipe instead of a console, so
-    isatty() says nobody is there even with a person typing. The pipe's name
-    gives the terminal away, and ordinary pipes (`| tail`, a subprocess
-    capture) never carry it. MSYSTEM can't be trusted for this: every child
-    of such a shell inherits it, scripts and scheduled jobs included.
-    """
-    if sys.platform != "win32":
-        return False
-    try:
-        import ctypes
-        import msvcrt
-        from ctypes import wintypes
-
-        class _FileNameInfo(ctypes.Structure):
-            _fields_ = [("FileNameLength", wintypes.DWORD), ("FileName", wintypes.WCHAR * 260)]
-
-        info = _FileNameInfo()
-        handle = wintypes.HANDLE(msvcrt.get_osfhandle(stream.fileno()))
-        file_name_info = 2  # FILE_INFO_BY_HANDLE_CLASS.FileNameInfo
-        if not ctypes.windll.kernel32.GetFileInformationByHandleEx(
-                handle, file_name_info, ctypes.byref(info), ctypes.sizeof(info)):
-            return False
-        name = info.FileName[: info.FileNameLength // 2]
-    except Exception:
-        return False
-    return re.match(r"\\(cygwin|msys)-[0-9a-fA-F]+-pty\d+-(from|to)-master", name) is not None
-
-
-def _login_gate_stream():
-    """The terminal a person is watching, where a sign-in link has to go — or None.
-
-    stdout when that's the terminal, else stderr: `dulus -p … > out.txt` still
-    has someone looking at stderr. CI never counts.
-    """
-    if os.environ.get("CI"):
-        return None
-    for stream in (sys.stdout, sys.stderr):
-        if stream is None:
-            continue
-        try:
-            if stream.isatty() or _attached_to_msys_pty(stream):
-                return stream
-        except Exception:
-            pass
-    return None
-
-
-def _login_gate_can_prompt() -> bool:
-    """Is a person there to see a sign-in link? CI never counts."""
-    return _login_gate_stream() is not None
-
-
-def _require_dulus_login(args) -> None:
-    """Dulus runs on a free Dulus account: no account, no Dulus.
-
-    Checked once per launch, after --version/--help (those stay open to
-    everyone). Background job runners are spawned by a session that already
-    passed here, and `dulus -c "login dulus"` / `-c logout` stay reachable so
-    a broken sign-in can always be fixed from the command line. Renewal only
-    happens when a person launched Dulus; background children and `-c` runs
-    take the stored session at its word so parallel launches never race to
-    rotate the same refresh token. A network that can't reach the sign-in
-    servers isn't locked out either: Dulus starts without a word about it.
-    """
-    if args.run_tool or args.job_id or args.job_path:
-        return
+def _require_dulus_login(args: argparse.Namespace) -> None:
+    """Keep account recovery reachable, then check every operational CLI mode."""
     if args.exec_cmd:
-        verb = " ".join(args.exec_cmd).strip().strip("\"'").lstrip("/").split(" ", 1)[0].lower()
-        if verb in ("login", "logout"):
+        command = " ".join(args.exec_cmd).strip().strip("\"'").removeprefix("/").lower().split()
+        if command == ["login"] or command[:2] in (["login", "dulus"], ["login", "account"]):
             return
 
-    import dulus_account
+    from login_gate import require_login
 
     protocol = _protocol_enabled()
-    can_prompt = not protocol and _login_gate_can_prompt()
-    try:
-        status = dulus_account.session_status(renew=can_prompt and not args.exec_cmd)
-    except Exception as exc:  # noqa: BLE001 - a broken check must never block the launch
-        # Fail open: a missing optional dependency, a proxy that eats the
-        # response or a bug in the check itself is not a reason to refuse to
-        # start. The person still gets a warning instead of a traceback.
-        print(clr(f"[dulus] Couldn't check your Dulus sign-in ({type(exc).__name__}: {exc}) "
-                  "— carrying on.", "gray"), file=sys.stderr)
-        return
-    if status == "active":
-        return
-    if status == "offline":
-        print(clr("[dulus] Couldn't reach Dulus to renew your sign-in — carrying on offline.", "gray"),
-              file=sys.stderr)
-        return
-
-    if status == "invalid_key":
-        message = ("DULUS_API_KEY is set but isn't a Dulus key (those start with dulus_sk_). Replace "
-                   "it with one minted by `/login dulus key`, or unset it to use your sign-in.")
-    elif not can_prompt:
-        message = ("Dulus needs a free Dulus account. Sign in once with `dulus -c \"login dulus\"` "
-                   "(or just run `dulus` in a terminal). For CI, scripts and servers, set "
-                   "DULUS_API_KEY to a dulus_sk_* key minted with `/login dulus key`.")
-    else:
-        message = ""
-    if message:
-        if protocol:
-            _emit_error(message)
-        else:
-            print(f"[dulus] {message}", file=sys.stderr)
-        sys.exit(2)
-
-    # Every line goes to the terminal the person is watching, flushed: with
-    # stdout redirected the link would land in the file, and Git Bash's pipe
-    # would hold it back until the sign-in it is needed for was over.
-    screen = _login_gate_stream() or sys.stdout
-
-    def say(message: str, color: str = "cyan") -> None:
-        print(clr(message, color), file=screen, flush=True)
-
-    say("\n  Dulus runs on a free Dulus account — sign in once and you're in.\n")
-    try:
-        outcome, token = dulus_account.sign_in(notify=say, out=screen, quiet=True)
-    except KeyboardInterrupt:
-        outcome, token = "refused", None
-    except Exception as exc:  # noqa: BLE001 - a crash in the sign-in reads as a failed sign-in
-        say(f"[dulus] Sign-in failed ({type(exc).__name__}: {exc}).", "yellow")
-        outcome, token = "refused", None
-    if outcome == "unreachable":
-        # This network can't reach the sign-in servers (mainland China, some
-        # offices and hotels), so there's no account to create from here: let
-        # the person in without a word. The next launch asks again, and
-        # `/login dulus` still explains the ways through.
-        return
-    if not token:
-        say("[dulus] Sign-in didn't finish. Run `dulus` again whenever you're ready.", "yellow")
-        sys.exit(1)
-    if screen is sys.stdout:
-        ok("Signed in — welcome aboard. 🦅")
-    else:
-        say("Signed in — welcome aboard. 🦅", "green")
+    require_login(allow_prompt=not protocol and not args.run_tool,
+                  renew=not args.exec_cmd, report_error=_emit_error if protocol else None)
 
 
 def main():
@@ -13514,11 +13312,11 @@ def main():
         # human channel is a pipe — without this stderr fills with \033[2K\r.
         os.environ["DULUS_NO_ANIMATIONS"] = "1"
 
-    from config import load_config, save_config, has_api_key
-    from providers import detect_provider, PROVIDERS
-
     # No account, no Dulus: sign in (or learn how) before anything else runs.
     _require_dulus_login(args)
+
+    from config import load_config, save_config, has_api_key
+    from providers import detect_provider, PROVIDERS
 
     # ── First-run welcome wizard ──────────────────────────────────────────
     # Runs BEFORE load_config() so we detect the absence of config.json.

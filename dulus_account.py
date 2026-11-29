@@ -22,6 +22,7 @@ import functools
 import hashlib
 import io
 import json
+import math
 import os
 import pathlib
 import secrets
@@ -237,13 +238,12 @@ def _pkce_pair() -> tuple[str, str]:
 
 
 def _token_expired(store: dict) -> bool:
-    expires_at = store.get("expires_at")
-    if not expires_at:
-        return False  # unknown lifetime: let a 401 drive the refresh instead
+    """A cached session needs renewal unless it has a future expiry."""
     try:
-        return time.time() >= float(expires_at)
-    except Exception:
-        return False
+        expires_at = float(store["expires_at"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return True
+    return not math.isfinite(expires_at) or time.time() >= expires_at
 
 
 def _persist_tokens(payload: dict) -> dict:
@@ -397,9 +397,8 @@ def sign_in(
     when this network never got an answer from the sign-in servers — the same
     split :func:`_renew` makes for renewals.
 
-    ``quiet`` says nothing about servers that don't answer (no retry notices,
-    nothing to check), so the launch gate can let such a person in without a
-    word. The sign-in itself — link, code, approval — still shows.
+    ``quiet`` suppresses network diagnostics. The sign-in link, code and
+    outcome are available in either mode.
     """
     explain = (lambda _message: None) if quiet else notify
     try:
@@ -661,15 +660,15 @@ def session_status(renew: bool = True) -> str:
     """Is this machine signed in to a Dulus account? Never prompts.
 
     ``"active"``      a live session, or a ``dulus_sk_*`` key in DULUS_API_KEY
-    ``"offline"``     a session exists but its renewal couldn't reach Dulus —
-                      let the person keep working
+    ``"offline"``     a stored session needs renewal and Dulus couldn't be reached
     ``"invalid_key"`` DULUS_API_KEY is set but isn't a Dulus key
     ``"none"``        never signed in, signed out, or Dulus refused the renewal
 
     With ``renew`` it talks to Dulus only when the access token has expired —
     the same renewal :func:`access_token` runs on first use anyway. Without it
-    (background children, scripts) a stored refresh token is taken at its word
-    and renewed lazily, so parallel launches never race to rotate it.
+    (background children, scripts) an expired session must be renewed in a
+    terminal or replaced with an account key. Parallel workers never race
+    to rotate the same refresh token at startup.
     """
     explicit = (os.environ.get("DULUS_API_KEY") or "").strip()
     if explicit:
@@ -680,10 +679,8 @@ def session_status(renew: bool = True) -> str:
     if store.get("access_token") and not _token_expired(store):
         return "active"
     refresh_token = store.get("refresh_token")
-    if not refresh_token:
+    if not refresh_token or not renew:
         return "none"
-    if not renew:
-        return "active"
     state, _ = _renew(refresh_token, timeout=10)
     return {"ok": "active", "refused": "none"}.get(state, "offline")
 

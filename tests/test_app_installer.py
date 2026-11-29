@@ -618,6 +618,7 @@ def wizard(monkeypatch):
             return True
 
     monkeypatch.setattr(sys, "stdin", TTY())
+    monkeypatch.setattr("dulus_account.session_status", lambda renew: "active")
     monkeypatch.setattr(welcome, "_prompt", lambda question, default="": "Ana")
     monkeypatch.setattr(welcome, "show_welcome_banner", lambda **k: None)
 

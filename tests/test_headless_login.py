@@ -563,21 +563,45 @@ def test_login_dulus_flags_pick_the_browser_mode(monkeypatch, args, mode):
     assert seen["out"] is sys.stdout
 
 
-def test_the_welcome_wizard_does_not_ask_to_sign_in_twice(monkeypatch):
-    # The launch gate has just signed this person in; the wizard's default
-    # choice used to start a second sign-in — two approvals from a phone.
-    monkeypatch.setattr(dulus_account, "session_status", lambda renew=True: "active")
-    calls = []
-    monkeypatch.setattr(dulus_account, "login", lambda *a, **options: calls.append(options))
-    config: dict = {}
-    welcome._setup_dulus_account(config, "dulus-b-27b")
-    assert calls == []
-    assert config["model"] == "dulus/dulus-b-27b"
+@pytest.mark.parametrize("provider, model", [("dulus", "dulus-b-27b"), ("ollama", "gemma3:latest")])
+def test_first_launch_signs_in_once_before_app_or_provider_setup(server, monkeypatch,
+                                                                provider, model):
+    import config
+    import login_gate
+    import soul
 
+    server.polls = [APPROVED]
+    monkeypatch.setattr(sys, "argv", ["dulus"])
+    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(login_gate, "_login_gate_stream", lambda: sys.stdout)
+    monkeypatch.setattr(welcome, "is_first_run", lambda: True)
+    monkeypatch.setattr(welcome, "show_welcome_banner", lambda **_: None)
+    monkeypatch.setattr(welcome, "_prompt", lambda question, default="": default)
 
-def test_the_welcome_wizard_still_signs_in_when_needed(monkeypatch):
-    calls = []
-    monkeypatch.setattr(dulus_account, "session_status", lambda renew=True: "none")
-    monkeypatch.setattr(dulus_account, "login", lambda **options: calls.append(options) or "token")
-    welcome._setup_dulus_account({}, "dulus-b-27b")
-    assert calls == [{"out": sys.stdout}]
+    def choose_provider(question, choices, default_idx):
+        return [name for name, _ in choices].index(provider)
+
+    monkeypatch.setattr(welcome, "_prompt_choice", choose_provider)
+    monkeypatch.setattr(welcome, "_mempalace_available", lambda: False)
+    monkeypatch.setattr(soul, "seed_soul_file", lambda **_: False)
+    monkeypatch.setattr(config, "load_config", dict)
+
+    def offer_app():
+        assert dulus_account.session_status(renew=False) == "active"
+        return False
+
+    saved = {}
+
+    def save_and_finish(settings):
+        saved.update(settings)
+        raise SystemExit(0)
+
+    monkeypatch.setattr(welcome, "_offer_dulus_app", offer_app)
+    monkeypatch.setattr(config, "save_config", save_and_finish)
+
+    with pytest.raises(SystemExit) as exc:
+        dulus.main()
+
+    assert exc.value.code == 0
+    assert saved["model"] == f"{provider}/{model}"
+    assert server.polled == 1
