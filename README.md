@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/bird.png" width="128" alt="The Dulus bird, a golden palmchat in flight">
+  <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/bird.png" width="128" alt="The Dulus bird, a golden palmchat in flight">
 </p>
 
 <h1 align="center">Dulus</h1>
@@ -14,7 +14,7 @@
 <p align="center">
   <a href="https://dulus.ai/download/"><b>Download the app</b></a> ·
   <a href="https://dulus.ai/pricing/"><b>Plans</b></a> ·
-  <a href="README.es.md">Español</a>
+  <a href="https://github.com/KevRojo/Dulus/blob/main/README.es.md">Español</a>
 </p>
 
 <p align="center">
@@ -24,17 +24,17 @@
   <a href="https://github.com/KevRojo/Dulus/actions/workflows/ci.yml"><img src="https://github.com/KevRojo/Dulus/actions/workflows/ci.yml/badge.svg" alt="Quality checks"></a>
   <a href="https://github.com/KevRojo/Dulus/pkgs/container/dulus"><img src="https://img.shields.io/badge/docker-ghcr.io%2Fkevrojo%2Fdulus-ff6b1f?style=flat-square&labelColor=07070a&logo=docker" alt="Docker image"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-ff6b1f?style=flat-square&labelColor=07070a&logo=python" alt="Python 3.10+">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-ff6b1f?style=flat-square&labelColor=07070a" alt="GPLv3 license"></a>
+  <a href="https://github.com/KevRojo/Dulus/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-ff6b1f?style=flat-square&labelColor=07070a" alt="GPLv3 license"></a>
 </p>
 
-<p align="center"><img src="assets/gifs/agent.gif" width="880" alt="Dulus fixing a failing test: it searches, reads and runs the test, takes a steer mid-task, fixes the cause and runs the suite again"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/agent.gif" width="880" alt="Dulus fixing a failing test: it searches, reads and runs the test, takes a steer mid-task, fixes the cause and runs the suite again"></p>
 
 <p align="center"><a href="https://dulus.ai/download/"><b>Download free</b></a> · <a href="https://dulus.online/account/?plan=operator#plans"><b>Get Operator: $147 of Fuel for $49 a month</b></a> · <a href="https://dulus.ai/pricing/">Plans</a></p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/at-a-glance-dark.svg">
-    <img src="assets/at-a-glance-light.svg" width="880" alt="9,242 automated tests, 99.7% passing · 1,778 commits in 148 days · 424 pull requests, every one merged by a human · 117 built-in tools · 26 Round Table seats">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-dark.svg">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="9,242 automated tests, 99.7% passing · 1,778 commits in 148 days · 424 pull requests, every one merged by a human · 117 built-in tools · 26 Round Table seats">
   </picture>
 </p>
 
@@ -57,77 +57,77 @@ Every clip is the desktop app's own interface playing a demo run: demo data, the
 ### Mesa Redonda
 Seat different models at one table. They argue it out, call on each other by name, and Dulus brings back one answer.
 
-<p align="center"><img src="assets/gifs/roundtable.gif" width="880" alt="Dulus seats three models at a round table; each works the question with its own tools, and Dulus sums up one recommendation"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/roundtable.gif" width="880" alt="Dulus seats three models at a round table; each works the question with its own tools, and Dulus sums up one recommendation"></p>
 
 ### Any model, mid-conversation
 Switch with <code>/model</code> and the next answer comes from the new one: your own keys, a model on your machine or the Dulus-hosted lineup.
 
-<p align="center"><img src="assets/gifs/models.gif" width="880" alt="Typing /model lists models from many providers; picking one switches the conversation, and the next answer comes from it"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/models.gif" width="880" alt="Typing /model lists models from many providers; picking one switches the conversation, and the next answer comes from it"></p>
 
 ### Nothing risky without your OK
 A command that can't be undone asks first, right in the chat: approve it once, or always.
 
-<p align="center"><img src="assets/gifs/control.gif" width="880" alt="Dulus asks before deleting a build folder; the user clicks Always allow and the command runs"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/control.gif" width="880" alt="Dulus asks before deleting a build folder; the user clicks Always allow and the command runs"></p>
 
 ### A real browser it drives
 It browses for you in WebDrive, a real browser inside the app, and reads the page back.
 
-<p align="center"><img src="assets/gifs/webdrive.gif" width="880" alt="Dulus opens a status page in the WebDrive pane, follows the incident link and answers in the chat with what it read"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/webdrive.gif" width="880" alt="Dulus opens a status page in the WebDrive pane, follows the incident link and answers in the chat with what it read"></p>
 
 ### Decisions stay yours
 What only you can decide waits for you here. Answer it, and the work waiting on it can start.
 
-<p align="center"><img src="assets/gifs/tasks.gif" width="880" alt="The Tasks board with a decision card; the user picks the recommended option and the blocked tasks are ready to start"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/tasks.gif" width="880" alt="The Tasks board with a decision card; the user picks the recommended option and the blocked tasks are ready to start"></p>
 
 ### ~1,900 MCP servers, installed as connections
 Pick one from the market, install it, sign in, and its tools are ready.
 
-<p align="center"><img src="assets/gifs/mcp.gif" width="880" alt="Installing an MCP server from the market: Connect, Install, Sign in, then the connection with its tools"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/mcp.gif" width="880" alt="Installing an MCP server from the market: Connect, Install, Sign in, then the connection with its tools"></p>
 
 ### An open catalog of plugins
 1,946 open plugins, A to Z, including the official Anthropic plugins and the Hermes community catalog: search, filter, read one, and Auto-adapt turns it into native tools.
 
-<p align="center"><img src="assets/gifs/plugins.gif" width="880" alt="The Plugins Market searched and filtered by a tag, a plugin's drawer, and Auto-adapt handing it to the pet"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/plugins.gif" width="880" alt="The Plugins Market searched and filtered by a tag, a plugin's drawer, and Auto-adapt handing it to the pet"></p>
 
 ### Skill packs
 A catalog of ~69,000 open skills, plus curated packs for one kind of work, installed in a workspace and profile of their own.
 
-<p align="center"><img src="assets/gifs/skills.gif" width="880" alt="Installing the Design skill pack into a new workspace and profile of its own"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/skills.gif" width="880" alt="Installing the Design skill pack into a new workspace and profile of its own"></p>
 
 ### Astral Images
 On your own keys: a prompt makes a picture, and the picture becomes the reference for the next one.
 
-<p align="center"><img src="assets/gifs/images.gif" width="880" alt="Astral Images making a picture from a prompt, then using it as the reference for the next"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/images.gif" width="880" alt="Astral Images making a picture from a prompt, then using it as the reference for the next"></p>
 
 ### Astral Video
 Kling, Veo or Sora on your own keys. Describe the shot, and it renders while you keep working.
 
-<p align="center"><img src="assets/gifs/video.gif" width="880" alt="Astral Video rendering a clip as a job, then playing it"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/video.gif" width="880" alt="Astral Video rendering a clip as a job, then playing it"></p>
 
 ### 17 themes
 And an accent of your own. Each one repaints the whole app as you point at it.
 
-<p align="center"><img src="assets/gifs/themes.gif" width="880" alt="Settings, Appearance: pointing at a theme repaints the whole app live"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/themes.gif" width="880" alt="Settings, Appearance: pointing at a theme repaints the whole app live"></p>
 
 ### A live terminal
 Open the terminal and watch Dulus run its commands in a real shell, line by line.
 
-<p align="center"><img src="assets/gifs/terminal.gif" width="880" alt="The terminal panel beside the chat, showing the commands Dulus runs as they run"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/terminal.gif" width="880" alt="The terminal panel beside the chat, showing the commands Dulus runs as they run"></p>
 
 ### Every command, one keystroke away
 Type / for every command: a few letters find one, Tab picks its option, Enter runs it.
 
-<p align="center"><img src="assets/gifs/palette.gif" width="880" alt="Typing /perm in the composer, picking accept-all with Tab and running it"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/palette.gif" width="880" alt="Typing /perm in the composer, picking accept-all with Tab and running it"></p>
 
 ### The API, one click away
 API keys take the Dulus models into your own code: an OpenAI-compatible endpoint, paid with your Fuel.
 
-<p align="center"><img src="assets/gifs/apikeys.gif" width="880" alt="The API Keys view creating a key and showing its Python, curl and Node snippets"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/apikeys.gif" width="880" alt="The API Keys view creating a key and showing its Python, curl and Node snippets"></p>
 
 ### Fuel, by card first
 Fuel pays for the Dulus-hosted models, and your plan fills it every month. Every movement lands in the ledger.
 
-<p align="center"><img src="assets/gifs/fuel.gif" width="880" alt="The Fuel view with the plan that fills it, the balance and the ledger"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/fuel.gif" width="880" alt="The Fuel view with the plan that fills it, the balance and the ledger"></p>
 
 ## Free runs on your keys. Operator runs on ours.
 
@@ -181,8 +181,8 @@ Dulus is built by one developer, [Kevin Rojo](https://x.com/KevRojo), using AI c
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/tests-growth-dark.svg">
-    <img src="assets/tests-growth-light.svg" width="880" alt="Test functions in the suite grew week by week from 882 on June 21, 2026 to 6,905 on November 16, 2026; 9,242 test cases are collected today.">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/tests-growth-dark.svg">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/tests-growth-light.svg" width="880" alt="Test functions in the suite grew week by week from 882 on June 21, 2026 to 6,905 on November 16, 2026; 9,242 test cases are collected today.">
   </picture>
 </p>
 
@@ -198,8 +198,8 @@ The commit history behind the product, shown week by week.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/commits-weekly-dark.svg">
-    <img src="assets/commits-weekly-light.svg" width="880" alt="Weekly commit activity, measured on November 16, 2026">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/commits-weekly-dark.svg">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/commits-weekly-light.svg" width="880" alt="Weekly commit activity, measured on November 16, 2026">
   </picture>
 </p>
 
@@ -209,8 +209,8 @@ The measured distribution of the project by area, including its test suite.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/codebase-dark.svg">
-    <img src="assets/codebase-light.svg" width="880" alt="Measured project size by area, including tests and benchmarks">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/codebase-dark.svg">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/codebase-light.svg" width="880" alt="Measured project size by area, including tests and benchmarks">
   </picture>
 </p>
 
@@ -218,9 +218,9 @@ The measured distribution of the project by area, including its test suite.
 
 | | Read more |
 |---|---|
-| **The figures behind the charts** | [Measurement snapshot: November 16, 2026](assets/stats.json) |
-| **Security reports** | [Security policy](SECURITY.md) |
-| **Showcase content** | [Content license](LICENSE) |
+| **The figures behind the charts** | [Measurement snapshot: November 16, 2026](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json) |
+| **Security reports** | [Security policy](https://github.com/KevRojo/Dulus/blob/main/SECURITY.md) |
+| **Showcase content** | [Content license](https://github.com/KevRojo/Dulus/blob/main/LICENSE) |
 
 ## Two editions, one bird
 
@@ -253,13 +253,13 @@ No. Dulus, the open-source core, is — and stays that way. The desktop app's so
 Because a lot of what's on this page exists nowhere else, and we'd rather show the work than hand over the blueprint.
 
 ### Where do the numbers come from?
-From the repository itself, measured on November 16, 2026: git history, line counts and a full test run. The raw data is in [`assets/stats.json`](assets/stats.json).
+From the repository itself, measured on November 16, 2026: git history, line counts and a full test run. The raw data is in [`assets/stats.json`](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json).
 
 ### Is $DULUS an investment?
 No. $DULUS is a utility and community token used to pay for Fuel on Dulus. Nothing here is financial advice.
 
 ### Where do I report a bug?
-[Open an issue](mailto:hello@dulus.ai) here, or write to hello@dulus.ai. Security reports go privately to security@dulus.ai — see [SECURITY.md](SECURITY.md).
+[Open an issue](mailto:hello@dulus.ai) here, or write to hello@dulus.ai. Security reports go privately to security@dulus.ai — see [SECURITY.md](https://github.com/KevRojo/Dulus/blob/main/SECURITY.md).
 
 ## Built by one. Backed by many.
 
