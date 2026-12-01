@@ -42,14 +42,12 @@
 
 ---
 
-<!-- windows-scan:start -->
-> **Windows v7.0.9 · VirusTotal: 0/51 detections** — report observed December 1, 2026.
-> [View the VirusTotal report](https://www.virustotal.com/gui/file/508c78ffa089b1175475a81431731e746efd2e80b9d5ef70642b03cbd543a3f8) · [Download this scanned installer](https://github.com/Dulus-Ai/dulus-updates/releases/download/v7.0.9/Dulus-7.0.9-windows-setup.exe)
+<!-- release-scans:start -->
+> **Release v7.0.9 · VirusTotal reports for 7 files**
+> Windows, Linux and macOS Intel: [reports, exact downloads and SHA-256 checksums](SECURITY.md#virustotal-reports-v709).
 >
-> SHA-256: `508c78ffa089b1175475a81431731e746efd2e80b9d5ef70642b03cbd543a3f8`
->
-> This result applies to this exact file and report date. It is not a digital-signature certification, an independent security audit, or a guarantee. Keep your antivirus enabled.
-<!-- windows-scan:end -->
+> Reports apply to the exact files listed. They are not signing certifications, independent security audits or guarantees. Keep your antivirus enabled.
+<!-- release-scans:end -->
 
 ## "That's it?"
 
