@@ -32,6 +32,15 @@
 
 ---
 
+<!-- windows-scan:start -->
+> **Windows v7.0.9 · VirusTotal: 0/51 detecciones** — reporte observado el 1 de diciembre de 2026.
+> [Ver el reporte de VirusTotal](https://www.virustotal.com/gui/file/508c78ffa089b1175475a81431731e746efd2e80b9d5ef70642b03cbd543a3f8) · [Descargar este instalador analizado](https://github.com/Dulus-Ai/dulus-updates/releases/download/v7.0.9/Dulus-7.0.9-windows-setup.exe)
+>
+> SHA-256: `508c78ffa089b1175475a81431731e746efd2e80b9d5ef70642b03cbd543a3f8`
+>
+> El resultado corresponde a este archivo y a la fecha indicada. No certifica una firma digital, no es una auditoría independiente ni una garantía. Mantén tu antivirus activado.
+<!-- windows-scan:end -->
+
 ## "¿Eso es todo?"
 
 Si instalaste Dulus desde GitHub y pensaste *¿eso es todo?*, conociste el núcleo, no la app.
