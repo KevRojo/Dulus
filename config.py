@@ -211,7 +211,7 @@ DEFAULTS = {
     "azure_speech_region":  "",
     "azure_tts_voice":      "",       # e.g. es-ES-AlvaroNeural, es-MX-JorgeNeural
     "elevenlabs_api_key":   "",
-    "elevenlabs_voice_id":  "CwhRBWXzGAHq8TQ4Fs17",   # default voice (Roger)
+    "elevenlabs_voice_id":  "gOupLcAkjEnguROwi4oS",   # Infinity voice (Darian)
     "elevenlabs_model_id":  "eleven_multilingual_v2",
     # WebFetch/WebSearch settings
     "webfetch_compress": False,   # Enable Ollama compression for WebFetch

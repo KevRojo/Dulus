@@ -638,10 +638,10 @@ def _clean_for_tts(text: str) -> str:
 
 
 # ── ElevenLabs ────────────────────────────────────────────────────────────
-# Default voice — "Roger" (laid-back casual resonant). Override via
+# Infinity voice — "Darian" (official Roger replacement). Override via
 # config.elevenlabs_voice_id, the ELEVENLABS_VOICE_ID env var, or pass
 # voice= explicitly to say().
-_ELEVENLABS_DEFAULT_VOICE = "CwhRBWXzGAHq8TQ4Fs17"
+_ELEVENLABS_DEFAULT_VOICE = "gOupLcAkjEnguROwi4oS"
 _ELEVENLABS_DEFAULT_MODEL = "eleven_multilingual_v2"
 
 
@@ -664,7 +664,7 @@ def _say_elevenlabs(text: str, voice: Optional[str] = None) -> bool:
     """Synthesize via ElevenLabs and play the resulting MP3.
 
     Reads API key from env first, config second. Voice resolution order:
-    explicit arg > env var > config > module default (KevRojo's clone).
+    explicit arg > env var > config > module default (Darian, an ElevenLabs Infinity voice).
     Returns True on successful playback.
     """
     if not _elevenlabs_available():
