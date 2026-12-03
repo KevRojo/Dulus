@@ -389,8 +389,9 @@ def _inject_mempalace(user_input: str, config: dict) -> str:
             # package globals, so it resolves at runtime but not statically.
             from mempalace.searcher import search_memories as _mp_search  # type: ignore[attr-defined]
             from mempalace.config import MempalaceConfig as _MPCfg
+            from memory.mempalace_bridge import prepare_palace_search
             _palace = _MPCfg().palace_path
-            _res = _mp_search(_q, _palace, n_results=3)
+            _res = _mp_search(_q, _palace, n_results=3) if prepare_palace_search(_palace) else None
             for _hit in (_res or {}).get("results", []):
                 _meta = _hit.get("metadata") or {}
                 _src = _meta.get("source_file") or _meta.get("name") or "palace"

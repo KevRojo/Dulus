@@ -11639,7 +11639,11 @@ def repl(config: dict, initial_prompt: str | None = None):
                 # exists at runtime but is invisible to static analysis.
                 from mempalace.searcher import search_memories as _pw_search  # type: ignore[attr-defined]
                 from mempalace.config import MempalaceConfig as _PWCfg
-                _pw_search("warmup", _PWCfg().palace_path, n_results=1)
+                from memory.mempalace_bridge import prepare_palace_search
+                _pw_palace = _PWCfg().palace_path
+                if not prepare_palace_search(_pw_palace):
+                    return  # fresh install: no palace yet, nothing to warm
+                _pw_search("warmup", _pw_palace, n_results=1)
             except Exception:
                 pass  # best-effort; run_query has its own fallback
         threading.Thread(
@@ -11776,7 +11780,10 @@ def repl(config: dict, initial_prompt: str | None = None):
                                 # so static analysis cannot see it.
                                 from mempalace.searcher import search_memories as _mp_search  # type: ignore[attr-defined]
                                 from mempalace.config import MempalaceConfig as _MPCfg
+                                from memory.mempalace_bridge import prepare_palace_search
                                 _palace = _MPCfg().palace_path
+                                if not prepare_palace_search(_palace):
+                                    raise FileNotFoundError(f"no palace yet at {_palace}")
                                 # Hard timeout guard: chromadb can hang indefinitely on a
                                 # large/corrupt palace or a bad backend version, and a plain
                                 # try/except does NOT rescue a hang — it only catches raised

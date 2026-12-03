@@ -88,7 +88,10 @@ dependencies = [
     "pyttsx3",
     # Composio Tool Router — bundled plugin needs this to talk to 1000+ apps
     # without going through MCP. Only ~1MB on the wheel; worth it as a default.
-    "composio>=1.0.0rc2",
+    # Stable line of the same SDK: `composio.create()` (Tool Router sessions)
+    # exists since 0.10.0. Composio retired and yanked the 1.0.0rc pre-release
+    # line on PyPI, so ">=1.0.0rc2" no longer resolves and broke `pip install`.
+    "composio>=0.10.0",
     # HTML parsing — used by web scraping flows and several plugins.
     # Tiny dep; ship it by default.
     "beautifulsoup4>=4.12.0",

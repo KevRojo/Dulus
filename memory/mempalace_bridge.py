@@ -9,6 +9,7 @@ all index user memory .md files the same way — including on Windows.
 """
 from __future__ import annotations
 
+import logging
 import os
 import subprocess
 import sys
@@ -53,6 +54,36 @@ def is_mempalace_initialized() -> bool:
     """True if mempalace has a global config (package already set up)."""
     try:
         return (Path.home() / ".mempalace" / "config.json").exists()
+    except Exception:
+        return False
+
+
+class _NoPalaceYetFilter(logging.Filter):
+    """Drop mempalace's expected ``No palace found at <path>`` search error."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not str(record.msg).startswith("No palace found at")
+
+
+_NO_PALACE_FILTER = _NoPalaceYetFilter()
+
+
+def prepare_palace_search(palace_path) -> bool:
+    """Return True if there is a palace at ``palace_path`` worth searching.
+
+    A fresh install has no palace until the first ``mempalace mine``. Searching
+    one anyway makes mempalace log ``No palace found at <path>`` at ERROR level
+    and, since Dulus installs no logging handlers, Python's last-resort handler
+    printed it straight into the REPL at startup and on every turn. Callers
+    skip the search when this returns False and fall back to local memory. The
+    filter also drops that one expected message while the first mine is still
+    creating the palace; every other mempalace error still gets through.
+    """
+    searcher_log = logging.getLogger("mempalace.searcher")
+    if _NO_PALACE_FILTER not in searcher_log.filters:
+        searcher_log.addFilter(_NO_PALACE_FILTER)
+    try:
+        return bool(palace_path) and os.path.isdir(palace_path)
     except Exception:
         return False
 
