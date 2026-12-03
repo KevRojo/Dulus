@@ -34,7 +34,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-dark.svg">
-    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="9,242 automated tests, 99.7% passing · 1,778 commits in 148 days · 424 pull requests, every one merged by a human · 117 built-in tools · 26 Round Table seats">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="12,377 automated tests, 99.7% passing · 2,293 commits in 164 days · 580 pull requests, 579 merged by a human · 117 built-in tools · 26 Round Table seats">
   </picture>
 </p>
 
