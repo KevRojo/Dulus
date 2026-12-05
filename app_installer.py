@@ -111,10 +111,16 @@ def _in_container() -> bool:
 
 
 def _linux_package_format() -> str:
-    """deb on Debian/Ubuntu and friends, rpm on Fedora/RHEL/SUSE, else ''."""
-    if shutil.which("dpkg"):
+    """deb on Debian/Ubuntu and friends, rpm on Fedora/RHEL/SUSE, else ''.
+
+    Decided by the package manager that runs the system, not by which
+    low-level tools are lying around: Fedora and Arch boxes often have dpkg
+    (for alien, debtap, debootstrap), and there `dpkg -i` of the .deb fails on
+    dependencies its empty database has never heard of.
+    """
+    if shutil.which("apt-get"):
         return "deb"
-    if shutil.which("rpm"):
+    if any(shutil.which(manager) for manager in ("dnf", "yum", "zypper")):
         return "rpm"
     return ""
 

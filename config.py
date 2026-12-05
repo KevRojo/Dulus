@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import time
+from decimal import Decimal, InvalidOperation
 from typing import Any
 import json
 from pathlib import Path
@@ -28,6 +29,15 @@ def _dir_is_writable(path: Path) -> bool:
         return False
 
 
+# Windows refuses to replace a file someone else has open (WinError 5/32):
+# antivirus scanning the fresh temp file, OneDrive or the search indexer
+# syncing config.json, another Dulus reading it. Those holds pass; the old
+# half-second budget didn't always outlast them. A PermissionError from
+# rename() on POSIX is a real permission problem, so it fails at once there.
+_REPLACE_RETRY_DELAYS: tuple[float, ...] = (
+    (0.05, 0.1, 0.2, 0.4, 0.8, 1.0) if os.name == "nt" else ())
+
+
 def atomic_write_text(path: Path, text: str) -> None:
     """Replace `path` with `text` in one step: a crash mid-write (Ctrl+C, full
     disk, killed process) can no longer leave a truncated file behind.
@@ -41,15 +51,14 @@ def atomic_write_text(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
             f.write(text)
-        for attempt in range(5):
+        for delay in (*_REPLACE_RETRY_DELAYS, None):
             try:
                 os.replace(tmp, path)
                 break
             except PermissionError:
-                # Windows: a reader (antivirus, another Dulus) holds it open.
-                if attempt == 4:
+                if delay is None:
                     raise
-                time.sleep(0.05 * (attempt + 1))
+                time.sleep(delay)
     except BaseException:
         try:
             os.unlink(tmp)
@@ -342,14 +351,28 @@ def _ensure_config_dirs() -> None:
             print(f"[dulus] WARNING: could not create {d}: {e}", file=sys.stderr)
 
 
+# Token counts are written the way people say them: 8k, 128k, 1.5m.
+_NUMBER_SUFFIXES = {"k": 1_000, "m": 1_000_000}
+
+
 def as_whole_number(value) -> int:
-    """`value` as an int ("8000", 8000.0, "-1"); ValueError for "8k" and the like."""
+    """`value` as an int: "8000", 8000.0, "-1", or with a k/m suffix ("8k" is
+    8000, "1.5m" is 1500000 — decimal, not 1024s). ValueError for anything else
+    ("lots", "8kb", "1.2345k")."""
     if isinstance(value, bool):
         raise ValueError(f"{value!r} is not a number")
     if isinstance(value, int):
         return value
-    num = float(str(value).strip())
-    if not num.is_integer():
+    text = str(value).strip().lower()
+    scale = _NUMBER_SUFFIXES.get(text[-1:], 1)
+    if scale != 1:
+        text = text[:-1]
+    # Decimal, not float: float("0.1") * 1000 is 100.00000000000001.
+    try:
+        num = Decimal(text) * scale
+    except InvalidOperation:
+        raise ValueError(f"{value!r} is not a number") from None
+    if not num.is_finite() or num != num.to_integral_value():
         raise ValueError(f"{value!r} is not a whole number")
     return int(num)
 
@@ -490,7 +513,16 @@ def save_config(cfg: dict):
     # Atomic write: a crash mid-write can no longer truncate config.json, and
     # the unique temp name keeps concurrent saves (REPL + Telegram/webchat
     # threads, a daemon process) from failing on each other's rename.
-    atomic_write_text(CONFIG_FILE, payload)
+    try:
+        atomic_write_text(CONFIG_FILE, payload)
+    except OSError as e:
+        # Still held open after the retries (antivirus, OneDrive, an editor),
+        # read-only, or a full disk. Raising took down whichever command was
+        # saving — /config, the wizard, a toggle — over a file the user never
+        # sees; the setting still applies in memory, so say so and carry on.
+        print(f"[dulus] WARNING: could not save {CONFIG_FILE} ({e.strerror or e}) - "
+              "the change lasts until Dulus exits. If another program has the file "
+              "open, close it and set it again.", file=sys.stderr)
 
 
 def current_provider(cfg: dict) -> str:

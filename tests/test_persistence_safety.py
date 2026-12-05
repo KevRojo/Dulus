@@ -42,6 +42,49 @@ def test_a_failed_atomic_write_keeps_the_old_file(tmp_path: Path, monkeypatch) -
     assert [p.name for p in tmp_path.iterdir()] == ["state.json"]
 
 
+def test_atomic_write_waits_out_a_file_held_open_on_windows(tmp_path: Path, monkeypatch) -> None:
+    """WinError 5: antivirus or OneDrive holds the file for a moment, then lets go."""
+    target = tmp_path / "config.json"
+    target.write_text("old", encoding="utf-8")
+    real_replace = cfgmod.os.replace
+    attempts: list = []
+
+    def held_open_twice(src, dst):
+        attempts.append(dst)
+        if len(attempts) <= 2:
+            raise PermissionError(13, "Access is denied")
+        real_replace(src, dst)
+
+    monkeypatch.setattr(cfgmod, "_REPLACE_RETRY_DELAYS", (0, 0, 0))
+    monkeypatch.setattr(cfgmod.os, "replace", held_open_twice)
+    cfgmod.atomic_write_text(target, "new")
+
+    assert len(attempts) == 3
+    assert target.read_text(encoding="utf-8") == "new"
+    assert [p.name for p in tmp_path.iterdir()] == ["config.json"]
+
+
+def test_a_config_held_open_for_good_does_not_crash_the_save(tmp_path: Path, monkeypatch,
+                                                              capsys) -> None:
+    conf = tmp_path / "config.json"
+    conf.write_text(json.dumps({"model": "before"}), encoding="utf-8")
+    monkeypatch.setattr(cfgmod, "CONFIG_FILE", conf)
+    monkeypatch.setattr(cfgmod, "_ensure_config_dirs", lambda: None)
+    monkeypatch.setattr(cfgmod, "_REPLACE_RETRY_DELAYS", (0, 0))
+
+    def locked(src, dst):
+        if Path(dst) == conf:
+            raise PermissionError(13, "Access is denied")
+        cfgmod.os.rename(src, dst)
+
+    monkeypatch.setattr(cfgmod.os, "replace", locked)
+    cfgmod.save_config({"model": "after"})   # used to raise out of /config
+
+    assert json.loads(conf.read_text(encoding="utf-8"))["model"] == "before"
+    assert "could not save" in capsys.readouterr().err
+    assert not list(tmp_path.glob(".config.json.*.tmp"))
+
+
 # ── history.json ─────────────────────────────────────────────────────────────
 
 
@@ -126,12 +169,28 @@ def test_concurrent_writability_probes_never_fail(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("raw, expected", [
-    ("8k", 1_000_000), ("64000", 64000), (8000.0, 8000), ("-1", -1), (None, None), (True, True),
+    ("8k", 8000), ("lots", 1_000_000), ("64000", 64000), (8000.0, 8000), ("-1", -1),
+    (None, None), (True, True),
 ])
 def test_numeric_settings_are_coerced_on_load(raw, expected) -> None:
     cfg = {"max_tokens": raw}
     cfgmod._coerce_numeric_settings(cfg)
     assert cfg["max_tokens"] == expected
+
+
+@pytest.mark.parametrize("raw, expected", [
+    ("8k", 8000), ("8K", 8000), ("128k", 128_000), (" 32k ", 32_000), ("1.5m", 1_500_000),
+    ("1M", 1_000_000), ("0.1k", 100), ("-1", -1), ("1e3", 1000), (8000.0, 8000), (42, 42),
+])
+def test_token_counts_read_the_way_people_write_them(raw, expected) -> None:
+    assert cfgmod.as_whole_number(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["lots", "8kb", "k", "", "1.2345k", "8000.5", "inf", "nan",
+                                 True, None])
+def test_anything_else_is_not_a_whole_number(raw) -> None:
+    with pytest.raises(ValueError):
+        cfgmod.as_whole_number(raw)
 
 
 def test_config_command_rejects_non_numeric_values(monkeypatch) -> None:
@@ -140,11 +199,27 @@ def test_config_command_rejects_non_numeric_values(monkeypatch) -> None:
     monkeypatch.setattr(cfgmod, "save_config", lambda c: saved.append(dict(c)))
     conf = {"max_tokens": 8000}
 
-    dulus.cmd_config("max_tokens=8k", None, conf)
+    dulus.cmd_config("max_tokens=lots", None, conf)
     assert conf["max_tokens"] == 8000 and not saved
 
-    dulus.cmd_config("max_tokens=16000", None, conf)
+    dulus.cmd_config("max_tokens=16k", None, conf)
     assert conf["max_tokens"] == 16000 and saved
+
+
+def test_config_command_shows_token_counts_but_masks_tokens(monkeypatch, capsys) -> None:
+    dulus = pytest.importorskip("dulus")
+    monkeypatch.setattr(cfgmod, "save_config", lambda c: None)
+    conf: dict = {}
+
+    dulus.cmd_config("max_tokens=8k", None, conf)
+    dulus.cmd_config("telegram_token=123456:abcdefghijkl", None, conf)
+    dulus.cmd_config("max_tokens", None, conf)
+
+    out = capsys.readouterr()
+    shown = out.out + out.err
+    assert "Set max_tokens = 8000" in shown and "max_tokens = (empty)" not in shown
+    assert "max_tokens = 8000" in shown.split("Set telegram_token")[-1]
+    assert "abcdefghijkl" not in shown and "***ijkl" in shown
 
 
 # ── license key ──────────────────────────────────────────────────────────────

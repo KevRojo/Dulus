@@ -51,7 +51,7 @@ def test_report_false_still_shows_and_records_the_error(reported, capsys) -> Non
 
 
 @pytest.mark.parametrize("line, message", [
-    ("/config max_tokens=8k", "max_tokens must be a whole number"),
+    ("/config max_tokens=lots", "max_tokens must be a whole number"),
     ("/budget warn abc", "warn must be a fraction"),
     ("/budget tokens lots", "Amount must be an integer"),
     ("/proactive 5x", "Invalid duration: '5x'"),
@@ -86,6 +86,21 @@ def test_the_suite_never_reports_to_production() -> None:
     assert dulus._SENTRY is False
 
 
+def _armed_env() -> dict:
+    """A child env that arms Sentry: no opt-out, no pytest markers, a dead-end DSN."""
+    drop = ("DULUS_NO_SENTRY", "SENTRY_RELEASE", "PYTEST_CURRENT_TEST", "PYTEST_VERSION")
+    env = {k: v for k, v in os.environ.items() if k not in drop}
+    env["SENTRY_DSN"] = "http://public@127.0.0.1:9/1"  # armed, but never production
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), env.get("PYTHONPATH")]))
+    return env
+
+
+def _probe(code: str, env: dict, cwd) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-c", code], cwd=cwd, env=env,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=300)
+
+
 def test_events_carry_the_dulus_version_not_the_cwd_commit(tmp_path) -> None:
     """Left unset, sentry-sdk takes `git rev-parse HEAD` of the cwd as the release."""
     dulus = pytest.importorskip("dulus")
@@ -97,14 +112,61 @@ def test_events_carry_the_dulus_version_not_the_cwd_commit(tmp_path) -> None:
                        cwd=tmp_path, check=True)
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("git is not available")
-    env = {k: v for k, v in os.environ.items() if k not in ("DULUS_NO_SENTRY", "SENTRY_RELEASE")}
-    env["SENTRY_DSN"] = "http://public@127.0.0.1:9/1"  # armed, but never production
-    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), env.get("PYTHONPATH")]))
-    probe = ("import dulus, sentry_sdk; "
-             "print('release=%s' % sentry_sdk.get_client().options['release'])")
+    probe = ("import dulus, sentry_sdk; opts = sentry_sdk.get_client().options; "
+             "print('release=%s' % opts['release']); "
+             "print('filtered=%s' % (opts['before_send'] is dulus._sentry_before_send))")
 
-    proc = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, env=env,
-                          capture_output=True, text=True, encoding="utf-8", errors="replace",
-                          timeout=300)
+    proc = _probe(probe, _armed_env(), tmp_path)
     out = proc.stdout + proc.stderr
     assert f"release=dulus@{dulus.VERSION}" in proc.stdout, out[-4000:]
+    assert "filtered=True" in proc.stdout, out[-4000:]
+
+
+@pytest.mark.parametrize("setup", [
+    "import os; os.environ['PYTEST_CURRENT_TEST'] = 'tests/test_x.py::test_y (call)'",
+    "import os; os.environ['PYTEST_VERSION'] = '9.0'",
+    "import _pytest",
+], ids=["child of a test", "child of a session", "pytest process"])
+def test_a_test_run_never_arms_sentry_even_without_the_opt_out(tmp_path, setup) -> None:
+    """A branch without the conftest, or a child with a hand-built env, used to
+    file the suite's deliberate failures (test_app_installer, test_repl_resilience)."""
+    pytest.importorskip("dulus")
+    pytest.importorskip("sentry_sdk")
+
+    proc = _probe(f"{setup}; import dulus; print('armed=%s' % dulus._SENTRY)",
+                  _armed_env(), tmp_path)
+    assert "armed=False" in proc.stdout, (proc.stdout + proc.stderr)[-4000:]
+
+
+class _ProviderError(Exception):
+    """Shaped like openai/anthropic/litellm APIStatusError."""
+
+    def __init__(self, status_code: int) -> None:
+        super().__init__(f"HTTP {status_code}")
+        self.status_code = status_code
+
+
+def _send(exc: BaseException):
+    dulus = pytest.importorskip("dulus")
+    event = {"exception": {"values": [{"type": type(exc).__name__}]}}
+    return dulus._sentry_before_send(event, {"exc_info": (type(exc), exc, None)})
+
+
+@pytest.mark.parametrize("exc", [KeyboardInterrupt(), _ProviderError(401), _ProviderError(403)],
+                         ids=["ctrl-c", "bad key", "account not allowed"])
+def test_the_users_own_actions_and_setup_never_reach_sentry(exc) -> None:
+    assert _send(exc) is None
+
+
+@pytest.mark.parametrize("exc", [ValueError("a bug"), _ProviderError(400), _ProviderError(404),
+                                 _ProviderError(429), _ProviderError(500)],
+                         ids=["bug", "bad request", "model gone", "quota", "provider down"])
+def test_everything_else_still_does(exc) -> None:
+    assert _send(exc) is not None
+
+
+def test_a_message_event_without_an_exception_passes() -> None:
+    dulus = pytest.importorskip("dulus")
+    event = {"message": "hello"}
+    assert dulus._sentry_before_send(event, {}) is event
+    assert dulus._sentry_before_send(event, None) is event
