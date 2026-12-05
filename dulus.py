@@ -263,9 +263,11 @@ if sys.platform == "win32":
     os.system("")  # Enable ANSI escape codes on Windows CMD
     # IDLE wraps stdout/stderr in StdOutputFile which lacks .reconfigure —
     # guard so launching from the IDLE editor doesn't crash at import time.
+    # errors= must be repeated: reconfigure(encoding=...) alone resets it to
+    # "strict" and undoes the "replace" set at the top of this file.
     for _s in (sys.stdout, sys.stderr):
         try:
-            _s.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+            _s.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
         except (AttributeError, Exception):
             pass
 
@@ -316,6 +318,21 @@ except Exception:
     VERSION = "3.15.12"  # dev fallback — keep in sync with pyproject.toml
 
 # ── Sentry error tracking (optional — graceful degradation if not installed) ─
+def _sentry_before_send(event, hint):
+    """Drop events about the user's own actions or setup, not a Dulus bug."""
+    exc = ((hint or {}).get("exc_info") or (None, None, None))[1]
+    # Ctrl+C at a moment nothing catches it (startup, a wizard prompt).
+    if isinstance(exc, KeyboardInterrupt):
+        return None
+    # A provider rejecting the key (401) or the account (403): missing or wrong
+    # key, a model the account can't use, a misspelled provider that fell
+    # through to OpenAI with a placeholder key. friendly_api_error() tells the
+    # user how to fix it; there is nothing to fix in Dulus.
+    if getattr(exc, "status_code", None) in (401, 403):
+        return None
+    return event
+
+
 # Off-switch for demos/privacy: set DULUS_NO_SENTRY=1 (or SENTRY_DSN="") to skip.
 try:
     import os as _sentry_os
@@ -323,7 +340,12 @@ try:
         "SENTRY_DSN",
         "https://2141eed637e06b8e5fa535a2586495b8@o4511465548808192.ingest.us.sentry.io/4511465560932352",
     )
-    if _sentry_os.getenv("DULUS_NO_SENTRY") or not _sentry_dsn:
+    # A pytest run is never production. conftest sets DULUS_NO_SENTRY, but a
+    # branch without it, a test file run some other way or a child process
+    # with a hand-built env still filed the suite's deliberate failures.
+    _under_pytest = "_pytest" in sys.modules or bool(
+        _sentry_os.getenv("PYTEST_CURRENT_TEST") or _sentry_os.getenv("PYTEST_VERSION"))
+    if _sentry_os.getenv("DULUS_NO_SENTRY") or not _sentry_dsn or _under_pytest:
         raise RuntimeError("sentry disabled")
     import sentry_sdk as _sentry_sdk
     # Disable auto-integrations: some (rq, celery) try to use `fork`
@@ -364,6 +386,7 @@ try:
         default_integrations=False,
         integrations=_sentry_integrations,
         shutdown_timeout=2,        # give the transport a moment to flush crashes
+        before_send=_sentry_before_send,
     )
     _SENTRY = True
 except Exception:
@@ -1740,6 +1763,10 @@ def _redact_secret(value) -> str:
 
 def _is_secret_key(key: str) -> bool:
     kl = key.lower()
+    # max_tokens, litellm_tokens: a count of tokens, not an auth token. Masked,
+    # `/config max_tokens=8k` answered "Set max_tokens = (empty)".
+    if kl.endswith("_tokens"):
+        return False
     return any(pat in kl for pat in _SECRET_PATTERNS)
 
 def cmd_config(args: str, _state, config) -> bool:
@@ -1768,13 +1795,15 @@ def cmd_config(args: str, _state, config) -> bool:
         elif val.isdigit():
             val = int(val)
         # Numeric settings feed arithmetic in every provider call: "8k" used
-        # to be saved as text and fail every message after it.
+        # to be saved as text and fail every message after it. It reads as
+        # 8000 now; a real typo is still refused here.
         _default = DEFAULTS.get(key)
         if isinstance(_default, int) and not isinstance(_default, bool) and isinstance(val, str):
             try:
                 val = as_whole_number(val)
             except ValueError:
-                err(f"{key} must be a whole number, e.g. /config {key}={_default}", report=False)
+                err(f"{key} must be a whole number (8000, 8k, 1.5m), e.g. /config {key}={_default}",
+                    report=False)
                 return True
         config[key] = val
         # Immediate env-bridge for keys that submodules read from os.environ
@@ -13413,11 +13442,12 @@ def main():
 
     if sys.platform == "win32":
         # Ensure stdout/stderr are UTF-8 in Windows console to prevent crashes on emojis
+        # (errors="replace" too — encoding alone would reset it to "strict").
         import io
         if hasattr(sys.stdout, 'reconfigure'):
-            sys.stdout.reconfigure(encoding='utf-8')  # type: ignore[attr-defined]
+            sys.stdout.reconfigure(encoding='utf-8', errors='replace')  # type: ignore[attr-defined]
         if hasattr(sys.stderr, 'reconfigure'):
-            sys.stderr.reconfigure(encoding='utf-8')  # type: ignore[attr-defined]
+            sys.stderr.reconfigure(encoding='utf-8', errors='replace')  # type: ignore[attr-defined]
 
 
 

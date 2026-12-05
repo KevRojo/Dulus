@@ -129,6 +129,14 @@
           environment: cfg.sentryEnvironment,
           tracesSampleRate: 0.2,
           replaysSessionSampleRate: 0.0,
+          // Ruido que no sale de nuestro código: los escáneres de links de
+          // Outlook/Bing dejan promesas rechazadas con "Object Not Found Matching
+          // Id", y los navegadores in-app de Android tiran "Java object is gone"
+          // cuando destruyen su puente JS.
+          ignoreErrors: [
+            /Object Not Found Matching Id/,
+            /Java object is gone/
+          ],
           beforeSend(event) {
             // No mandar posibles secrets ni PII en el request de error
             if (event.request && event.request.url) event.request.url = event.request.url.split('?')[0];

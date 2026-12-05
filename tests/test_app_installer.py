@@ -191,7 +191,16 @@ def test_apple_silicon_under_rosetta_is_still_apple_silicon(monkeypatch):
     assert A.detect_platform() == MAC
 
 
-@pytest.mark.parametrize("tools, pkg", [({"dpkg", "rpm"}, "deb"), ({"rpm"}, "rpm"), (set(), "")])
+@pytest.mark.parametrize("tools, pkg", [
+    ({"apt-get", "dpkg"}, "deb"),
+    ({"apt-get", "dpkg", "rpm"}, "deb"),         # Ubuntu with rpm installed
+    ({"dnf", "rpm"}, "rpm"),
+    ({"zypper", "rpm"}, "rpm"),
+    ({"dnf", "rpm", "dpkg"}, "rpm"),             # Fedora with dpkg installed
+    ({"dpkg"}, ""),                              # Arch with dpkg from the AUR
+    ({"rpm"}, ""),
+    (set(), ""),
+])
 def test_linux_installs_what_its_package_manager_takes(monkeypatch, tools, pkg):
     monkeypatch.setattr(A.platform, "system", lambda: "Linux")
     monkeypatch.setattr(A.platform, "machine", lambda: "x86_64")
