@@ -61,6 +61,21 @@ Cámbialo con <code>/model</code> y la próxima respuesta ya es del nuevo: tus p
 
 <p align="center"><img src="assets/gifs/models.gif" width="880" alt="Al escribir /model salen modelos de muchos proveedores; al escoger uno, la conversación sigue y la próxima respuesta ya es de ese modelo"></p>
 
+### Velocidad del modelo
+Abre Thinking para elegir una de las velocidades que admite el modelo actual.
+
+<p align="center"><img src="assets/gifs/model-speed.gif" width="880" alt="Selección de Fast en el menú Thinking del modelo activo"></p>
+
+### Varias cuentas
+Cambia de espacio de ChatGPT desde la tarjeta de cuota. La tarjeta muestra el saldo del espacio seleccionado.
+
+<p align="center"><img src="assets/gifs/multi-account.gif" width="880" alt="Cambio de Personal a Acme Studio y confirmación del espacio activo"></p>
+
+### Profundidad de memoria
+Elige si Dulus busca recuerdos en el proyecto actual, en todos los proyectos o también en las conversaciones anteriores.
+
+<p align="center"><img src="assets/gifs/memory-depth.gif" width="880" alt="Selección de todos los proyectos y las sesiones de chat en Memory-Depth"></p>
+
 ### Nada riesgoso sin tu permiso
 Un comando que no se puede deshacer pregunta primero, en el mismo chat: lo apruebas una vez, o siempre.
 
