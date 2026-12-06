@@ -71,21 +71,6 @@ Switch with <code>/model</code> and the next answer comes from the new one: your
 
 <p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/models.gif" width="880" alt="Typing /model lists models from many providers; picking one switches the conversation, and the next answer comes from it"></p>
 
-### Model speed
-Open Thinking to choose a processing speed supported by the current model.
-
-<p align="center"><img src="assets/gifs/model-speed.gif" width="880" alt="Choosing Fast in the Thinking menu for the current model"></p>
-
-### Multiple accounts
-Switch between connected ChatGPT workspaces from the quota card. The card shows the allowance of the selected workspace.
-
-<p align="center"><img src="assets/gifs/multi-account.gif" width="880" alt="Switching from Personal to Acme Studio and checking the active workspace"></p>
-
-### Memory depth
-Choose whether recall searches the current project, all projects, or all projects and previous chat sessions.
-
-<p align="center"><img src="assets/gifs/memory-depth.gif" width="880" alt="Opening Memory-Depth and selecting all projects and chat sessions"></p>
-
 ### Nothing risky without your OK
 A command that can't be undone asks first, right in the chat: approve it once, or always.
 
