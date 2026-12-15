@@ -132,6 +132,10 @@ dependencies = [
     # of the box; silent no-op on headless boxes with no audio device.
     "sounddevice",
     "elevenlabs>=1.0.0",
+    # OpenAI TTS runs on the Realtime API (WebSocket): gpt-realtime-2.1-mini
+    # replaces tts-1 and is not served by /v1/audio/speech. 15.0+ picks up
+    # HTTP(S)_PROXY on its own, like the HTTP clients above.
+    "websockets>=15.0",
     # Browser automation — WebBridge, JS-rendered scraping. The pip package
     # ships here; the Chromium binary is fetched on first browser use.
     "playwright>=1.40.0",

@@ -222,6 +222,11 @@ DEFAULTS = {
     "elevenlabs_api_key":   "",
     "elevenlabs_voice_id":  "gOupLcAkjEnguROwi4oS",   # Infinity voice (Darian)
     "elevenlabs_model_id":  "eleven_multilingual_v2",
+    # OpenAI TTS. Empty means the built-in default, so a future model swap in
+    # voice/tts.py is not frozen into saved configs. Env OPENAI_TTS_MODEL /
+    # OPENAI_TTS_VOICE take priority.
+    "openai_tts_model":     "",       # "" = gpt-realtime-2.1-mini (Realtime API)
+    "openai_tts_voice":     "",       # "" = alloy; also ash ballad coral echo sage shimmer verse marin cedar
     # WebFetch/WebSearch settings
     "webfetch_compress": False,   # Enable Ollama compression for WebFetch
     "webfetch_translate": False,  # Translate to Spanish when compressing

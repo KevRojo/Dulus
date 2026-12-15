@@ -36,6 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   local Ollama / LM Studio / `edge`. NVIDIA NIM uses your `NVIDIA_API_KEY`.
 
 ### Fixed
+- **OpenAI TTS keeps working after `tts-1` shuts down on 2027-01-06** (#38).
+  The OpenAI voice backend now speaks through `gpt-realtime-2.1-mini`, OpenAI's
+  named replacement, over the Realtime API WebSocket, because that model is not
+  served by `/v1/audio/speech`. `tts-1-hd` and `gpt-4o-mini-tts` retire the same
+  day, so they are not an alternative. The model and voice are now settings:
+  `OPENAI_TTS_MODEL` / `OPENAI_TTS_VOICE`, or `/config openai_tts_model=…` /
+  `/config openai_tts_voice=…`. Realtime has no `fable`, `nova` or `onyx`, so
+  those fall back to `alloy`, and speed is capped at 0.25–1.5×. Speech-endpoint
+  model names (`tts-1`, `gpt-4o-mini-tts`, …) still use `/v1/audio/speech` for
+  OpenAI-compatible servers behind `OPENAI_BASE_URL`. Adds `websockets>=15.0`.
 - `config.py` declared `license_key` twice in `DEFAULTS`; removed the duplicate.
 - Regenerated `docs/api.html`, which was stale well before this change.
 
