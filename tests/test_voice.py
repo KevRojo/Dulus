@@ -6,8 +6,12 @@ availability checks, and the REPL integration sentinel.
 """
 from __future__ import annotations
 
+import base64
+import json
 import struct
 import sys
+import threading
+import types
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -459,3 +463,284 @@ class TestTtsCancel:
             assert tts._stop_event.is_set()        # stop flag propagated
         finally:
             tts._stop_event.clear()
+
+
+# ── voice.tts: OpenAI backend (Realtime API) ──────────────────────────────
+
+class _FakeRealtimeServer:
+    """Loopback stand-in for the Realtime API WebSocket.
+
+    Records the handshake and the client's three events (session.update,
+    conversation.item.create, response.create), replays ``events``, then holds
+    the socket open until the client hangs up, so the client decides when the
+    session ends, as with the real API.
+    """
+
+    def __init__(self, events: list[dict]):
+        from websockets.sync.server import serve
+
+        self.events = events
+        self.path = ""
+        self.auth = ""
+        self.received: list[dict] = []
+        self._server = serve(self._handle, "127.0.0.1", 0)
+        self.port = self._server.socket.getsockname()[1]
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+
+    def _handle(self, ws) -> None:
+        self.path = ws.request.path
+        self.auth = ws.request.headers.get("Authorization", "")
+        try:
+            for _ in range(3):
+                self.received.append(json.loads(ws.recv(timeout=5)))
+            for event in self.events:
+                ws.send(json.dumps(event))
+            ws.recv(timeout=10)  # returns or raises once the client closes
+        except Exception:
+            pass
+
+    def close(self) -> None:
+        self._server.shutdown()
+
+
+def _audio_delta(pcm: bytes) -> dict:
+    return {"type": "response.output_audio.delta", "response_id": "resp_1",
+            "item_id": "item_1", "output_index": 0, "content_index": 0,
+            "delta": base64.b64encode(pcm).decode()}
+
+
+def _response_done(status: str = "completed", **details) -> dict:
+    return {"type": "response.done",
+            "response": {"id": "resp_1", "status": status, "status_details": details or None}}
+
+
+class TestOpenAITts:
+    """OpenAI shuts tts-1 down on 2027-01-06. Its replacement,
+    gpt-realtime-2.1-mini, only runs on the Realtime API, so the OpenAI backend
+    speaks over a WebSocket session instead of /v1/audio/speech."""
+
+    @pytest.fixture
+    def realtime(self, monkeypatch):
+        """Point the backend at a fake Realtime server and capture playback."""
+        pytest.importorskip("websockets.sync.server")
+        import config
+        from voice import tts
+
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+        for var in ("OPENAI_TTS_MODEL", "OPENAI_TTS_VOICE", "OPENAI_ORG_ID",
+                    "OPENAI_PROJECT_ID", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+                    "http_proxy", "https_proxy", "all_proxy"):
+            monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")  # never proxy loopback
+        monkeypatch.setattr(config, "load_config", lambda: {})
+        monkeypatch.setattr(tts, "_OPENAI_REALTIME_IDLE_TIMEOUT_S", 3.0)
+        played: list[tuple[str, bytes]] = []
+        monkeypatch.setattr(tts, "_play_audio_file",
+                            lambda p: played.append((Path(p).suffix, Path(p).read_bytes())))
+        tts._stop_event.clear()
+        servers: list[_FakeRealtimeServer] = []
+
+        def start(events: list[dict]) -> _FakeRealtimeServer:
+            server = _FakeRealtimeServer(events)
+            servers.append(server)
+            monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.port}/v1")
+            return server
+
+        yield types.SimpleNamespace(start=start, played=played)
+        tts._stop_event.clear()
+        for server in servers:
+            server.close()
+
+    def test_default_model_is_the_realtime_replacement(self):
+        from voice import tts
+        assert tts._OPENAI_TTS_DEFAULT_MODEL == "gpt-realtime-2.1-mini"
+        assert not tts._is_openai_speech_model(tts._OPENAI_TTS_DEFAULT_MODEL)
+
+    @pytest.mark.parametrize("model, speech", [
+        ("tts-1", True),
+        ("tts-1-hd", True),
+        ("gpt-4o-mini-tts", True),
+        ("gpt-4o-mini-tts-2025-12-15", True),
+        ("gpt-realtime-2.1-mini", False),
+        ("gpt-realtime-2.1", False),
+    ])
+    def test_speech_endpoint_models_are_recognised(self, model, speech):
+        from voice import tts
+        assert tts._is_openai_speech_model(model) is speech
+
+    def test_realtime_url_defaults_to_openai(self, monkeypatch):
+        from voice import tts
+        monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+        assert (tts._openai_realtime_url("gpt-realtime-2.1-mini")
+                == "wss://api.openai.com/v1/realtime?model=gpt-realtime-2.1-mini")
+
+    def test_realtime_url_follows_openai_base_url(self, monkeypatch):
+        from voice import tts
+        monkeypatch.setenv("OPENAI_BASE_URL", "http://127.0.0.1:8080/v1/?api-version=2026")
+        assert (tts._openai_realtime_url("m")
+                == "ws://127.0.0.1:8080/v1/realtime?api-version=2026&model=m")
+
+    def test_speaks_text_over_a_realtime_session(self, realtime):
+        from voice import tts
+        server = realtime.start([
+            {"type": "session.created", "session": {"type": "realtime"}},
+            _audio_delta(b"\x01\x00" * 4),
+            _audio_delta(b"\x02\x00" * 4),
+            {"type": "response.output_audio.done", "response_id": "resp_1"},
+            _response_done(),
+        ])
+
+        assert tts._say_openai("Hola, mundo.") is True
+
+        assert server.path == "/v1/realtime?model=gpt-realtime-2.1-mini"
+        assert server.auth == "Bearer sk-test"
+        update, item, create = server.received
+        assert update["type"] == "session.update"
+        assert update["session"]["type"] == "realtime"
+        assert update["session"]["output_modalities"] == ["audio"]
+        assert update["session"]["audio"]["output"] == {
+            "format": {"type": "audio/pcm", "rate": 24000}, "voice": "alloy", "speed": 1.0,
+        }
+        assert item["type"] == "conversation.item.create"
+        assert item["item"]["role"] == "user"
+        assert item["item"]["content"] == [{"type": "input_text", "text": "Hola, mundo."}]
+        assert create == {"type": "response.create"}
+        # Both deltas, in order, wrapped as a 24 kHz WAV.
+        pcm = b"\x01\x00" * 4 + b"\x02\x00" * 4
+        assert realtime.played == [(".wav", tts._pcm_to_wav(pcm, sample_rate=24000))]
+
+    def test_voice_comes_from_config_when_env_is_unset(self, realtime, monkeypatch):
+        import config
+        from voice import tts
+        monkeypatch.setattr(config, "load_config", lambda: {"openai_tts_voice": "cedar"})
+        server = realtime.start([_audio_delta(b"\x00\x00"), _response_done()])
+        assert tts._say_openai("hola") is True
+        assert server.received[0]["session"]["audio"]["output"]["voice"] == "cedar"
+
+    def test_env_voice_overrides_config(self, realtime, monkeypatch):
+        import config
+        from voice import tts
+        monkeypatch.setattr(config, "load_config", lambda: {"openai_tts_voice": "cedar"})
+        monkeypatch.setenv("OPENAI_TTS_VOICE", "marin")
+        server = realtime.start([_audio_delta(b"\x00\x00"), _response_done()])
+        assert tts._say_openai("hola") is True
+        assert server.received[0]["session"]["audio"]["output"]["voice"] == "marin"
+
+    def test_speech_only_voice_falls_back_to_default(self, realtime, monkeypatch, capsys):
+        """fable, nova and onyx exist on /v1/audio/speech but not on Realtime."""
+        from voice import tts
+        monkeypatch.setattr(tts, "_openai_voice_warned", set())
+        server = realtime.start([_audio_delta(b"\x00\x00"), _response_done()])
+        assert tts._say_openai("hola", voice="nova") is True
+        assert server.received[0]["session"]["audio"]["output"]["voice"] == "alloy"
+        assert "'nova' is not available" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("asked, sent", [(3.0, 1.5), (0.1, 0.25), (1.25, 1.25)])
+    def test_speed_is_clamped_to_realtime_range(self, realtime, asked, sent):
+        from voice import tts
+        server = realtime.start([_audio_delta(b"\x00\x00"), _response_done()])
+        assert tts._say_openai("hola", speed=asked) is True
+        assert server.received[0]["session"]["audio"]["output"]["speed"] == sent
+
+    def test_server_error_falls_through(self, realtime, capsys):
+        from voice import tts
+        realtime.start([{"type": "error", "error": {"type": "invalid_request_error",
+                                                   "message": "Invalid model"}}])
+        assert tts._say_openai("hola") is False
+        assert realtime.played == []
+        assert "Invalid model" in capsys.readouterr().out
+
+    def test_failed_response_falls_through(self, realtime, capsys):
+        from voice import tts
+        realtime.start([_response_done("failed", error={"type": "server_error",
+                                                        "message": "boom"})])
+        assert tts._say_openai("hola") is False
+        assert realtime.played == []
+        assert "boom" in capsys.readouterr().out
+
+    def test_incomplete_response_plays_what_arrived(self, realtime):
+        from voice import tts
+        realtime.start([_audio_delta(b"\x03\x00"),
+                        _response_done("incomplete", reason="content_filter")])
+        assert tts._say_openai("hola") is True
+        assert realtime.played == [(".wav", tts._pcm_to_wav(b"\x03\x00", sample_rate=24000))]
+
+    def test_response_without_audio_falls_through(self, realtime):
+        from voice import tts
+        realtime.start([_response_done()])
+        assert tts._say_openai("hola") is False
+        assert realtime.played == []
+
+    def test_stalled_session_times_out(self, realtime, monkeypatch, capsys):
+        from voice import tts
+        monkeypatch.setattr(tts, "_OPENAI_REALTIME_IDLE_TIMEOUT_S", 0.5)
+        realtime.start([])  # takes the request, then never answers
+        assert tts._say_openai("hola") is False
+        assert "no Realtime event for 0.5s" in capsys.readouterr().out
+
+    def test_cancel_stops_synthesis_without_playing(self, realtime):
+        from voice import tts
+        realtime.start([_audio_delta(b"\x01\x00")])  # never sends response.done
+        timer = threading.Timer(0.3, tts._stop_event.set)
+        timer.start()
+        try:
+            assert tts._say_openai("hola") is True  # handled: the user stopped it
+        finally:
+            timer.cancel()
+        assert realtime.played == []
+
+    def test_no_api_key_skips_the_backend(self, monkeypatch):
+        from voice import tts
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+        monkeypatch.setattr(tts, "_openai_realtime_pcm",
+                            lambda *a, **k: pytest.fail("connected without an API key"))
+        assert tts._say_openai("hola") is False
+
+    def test_speech_endpoint_models_still_use_audio_speech(self, monkeypatch):
+        """tts-1 & co. keep working on OpenAI-compatible servers that still serve them."""
+        import config
+        from voice import tts
+        calls: list[dict] = []
+
+        class _Speech:
+            def create(self, **kwargs):
+                calls.append(kwargs)
+                return types.SimpleNamespace(
+                    write_to_file=lambda p: Path(p).write_bytes(b"ID3-mp3"))
+
+        class _Client:
+            def __init__(self, **_kwargs):
+                self.audio = types.SimpleNamespace(speech=_Speech())
+
+        monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(OpenAI=_Client))
+        monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+        monkeypatch.setenv("OPENAI_TTS_MODEL", "tts-1")
+        monkeypatch.delenv("OPENAI_TTS_VOICE", raising=False)
+        monkeypatch.setattr(config, "load_config", lambda: {})
+        monkeypatch.setattr(tts, "_openai_realtime_pcm",
+                            lambda *a, **k: pytest.fail("tts-1 must not use Realtime"))
+        played: list[tuple[str, bytes]] = []
+        monkeypatch.setattr(tts, "_play_audio_file",
+                            lambda p: played.append((Path(p).suffix, Path(p).read_bytes())))
+
+        assert tts._say_openai("hola", voice="nova", speed=2.0) is True
+        assert calls == [{"model": "tts-1", "voice": "nova", "input": "hola", "speed": 2.0}]
+        assert played == [(".mp3", b"ID3-mp3")]
+
+    def test_say_leaves_the_voice_choice_to_the_backend(self, monkeypatch):
+        """say() must not pin 'alloy': that would override the configured voice."""
+        from voice import tts
+        seen: dict = {}
+
+        def fake_openai(text, voice=None, speed=1.0):
+            seen.update(voice=voice, speed=speed)
+            return True
+
+        monkeypatch.setattr(tts, "_say_openai", fake_openai)
+        tts._stop_event.clear()
+        tts._last_cancel_ts = 0.0
+        try:
+            tts.say("hola", provider="openai")
+        finally:
+            tts._stop_event.clear()
+        assert seen == {"voice": None, "speed": 1.0}
