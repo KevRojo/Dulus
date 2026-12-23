@@ -29,7 +29,7 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/agent.gif" width="880" alt="Dulus fixing a failing test: it searches, reads and runs the test, takes a steer mid-task, fixes the cause and runs the suite again"></p>
 
-<p align="center"><a href="https://dulus.ai/download/"><b>Download free</b></a> · <a href="https://dulus.online/account/?plan=operator#plans"><b>Get Operator: $147 of Fuel for $49 a month</b></a> · <a href="https://dulus.ai/pricing/">Plans</a></p>
+<p align="center"><a href="https://dulus.ai/download/"><b>Download free</b></a> · <a href="https://dulus.online/account/?plan=operator#plans"><b>Get Operator: $59.97 of Fuel for $19.99 a month</b></a> · <a href="https://dulus.ai/pricing/">Plans</a></p>
 
 <p align="center">
   <picture>
@@ -138,13 +138,13 @@ Fuel pays for the Dulus-hosted models, and your plan fills it every month. Every
 
 ## Free runs on your keys. Operator runs on ours.
 
-The app is free on your own API keys or a local model. **Operator** brings the AI: $147 of Fuel every month for $49, every Dulus-hosted model with no keys to manage, a cloud PC of your own, Dulus OS and the API.
+The app is free on your own API keys or a local model. **Operator** brings the AI: $59.97 of Fuel every month for $19.99, every Dulus-hosted model with no keys to manage, a cloud PC of your own, Dulus OS and the API.
 
-| | **Free** | **Operator** · $49 a month | **Company** · $99 a month |
+| | **Free** | **Operator** · $19.99 a month | **Company** · $49.99 a month |
 |---|:---:|:---:|:---:|
 | The desktop app, every tool, Mesa Redonda and memory | ✓ | ✓ | ✓ |
 | Your own API keys and local models, $0 from Dulus | ✓ | ✓ | ✓ |
-| **Fuel every month**, three times what you pay | — | **$147** | **$297** |
+| **Fuel every month**, three times what you pay | — | **$59.97** | **$149.97** |
 | Every Dulus-hosted model, no keys to manage | with Fuel | ✓ | ✓ |
 | A cloud PC of your own, kept in sync by the desktop app | — | ✓ | ✓ |
 | Dulus OS, the desktop in your browser | — | ✓ | ✓ |
@@ -236,7 +236,7 @@ The measured distribution of the project by area, including its test suite.
 | **What it is** | The terminal agent where it all started | The full product: desktop app, terminal and phone |
 | **Get it** | [github.com/KevRojo/Dulus](https://github.com/KevRojo/Dulus) · `pip install dulus` | [dulus.ai/download](https://dulus.ai/download/) |
 | **Source** | Open — this repo | Private |
-| **Price** | Free | Free on your own keys. Operator: $147 of Fuel for $49 a month, with the hosted models, a cloud PC and Dulus OS |
+| **Price** | Free | Free on your own keys. Operator: $59.97 of Fuel for $19.99 a month, with the hosted models, a cloud PC and Dulus OS |
 
 Everything on this page lives in the desktop app.
 
@@ -246,12 +246,12 @@ Everything on this page lives in the desktop app.
 
 **Already running Dulus from `pip`?** Type `/app`. It installs the latest build for your OS from [dulus-updates](https://github.com/Dulus-Ai/dulus-updates/releases/latest), where the updates land.
 
-**Free on your keys, or with the AI included.** You sign in with a free Dulus account, and your own keys and local models cost nothing from Dulus. **[Operator](https://dulus.online/account/?plan=operator#plans)** puts $147 of [Fuel](https://dulus.ai/fuel/) in your account every month for $49, by card: every Dulus-hosted model with no keys to manage, a cloud PC of your own and Dulus OS. [Compare the plans](https://dulus.ai/pricing/).
+**Free on your keys, or with the AI included.** You sign in with a free Dulus account, and your own keys and local models cost nothing from Dulus. **[Operator](https://dulus.online/account/?plan=operator#plans)** puts $59.97 of [Fuel](https://dulus.ai/fuel/) in your account every month for $19.99, by card: every Dulus-hosted model with no keys to manage, a cloud PC of your own and Dulus OS. [Compare the plans](https://dulus.ai/pricing/).
 
 ## FAQ
 
 ### The app is free. Why pay?
-Because Free runs on your keys and a plan runs on ours. On Free you bring the AI: your own API keys, or a model on your own machine. **Operator** puts $147 of Fuel in your balance every month for $49, for every Dulus-hosted model with nothing to set up, and opens what only a plan has: a cloud PC of your own and Dulus OS. [Get Operator](https://dulus.online/account/?plan=operator#plans).
+Because Free runs on your keys and a plan runs on ours. On Free you bring the AI: your own API keys, or a model on your own machine. **Operator** puts $59.97 of Fuel in your balance every month for $19.99, for every Dulus-hosted model with nothing to set up, and opens what only a plan has: a cloud PC of your own and Dulus OS. [Get Operator](https://dulus.online/account/?plan=operator#plans).
 
 ### Is the desktop app open source?
 No. Dulus, the open-source core, is — and stays that way. The desktop app's source isn't published.

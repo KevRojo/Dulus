@@ -19,7 +19,7 @@
 
 <p align="center"><img src="assets/gifs/agent.gif" width="880" alt="Dulus arreglando un test que falla: busca, lee y corre el test, recibe una indicación a mitad de tarea, arregla la causa y vuelve a correr la suite"></p>
 
-<p align="center"><a href="https://dulus.ai/es/download/"><b>Descárgala gratis</b></a> · <a href="https://dulus.online/es/account/?plan=operator#plans"><b>Obtener Operator: $147 de Fuel por $49 al mes</b></a> · <a href="https://dulus.ai/es/pricing/">Planes</a></p>
+<p align="center"><a href="https://dulus.ai/es/download/"><b>Descárgala gratis</b></a> · <a href="https://dulus.online/es/account/?plan=operator#plans"><b>Obtener Operator: $59.97 de Fuel por $19.99 al mes</b></a> · <a href="https://dulus.ai/es/pricing/">Planes</a></p>
 
 <p align="center">
   <picture>
@@ -128,13 +128,13 @@ Fuel paga los modelos alojados por Dulus, y tu plan lo llena cada mes. Cada movi
 
 ## Free corre con tus claves. Operator, con las nuestras.
 
-La app es gratis con tus propias claves de API o un modelo local. **Operator** pone la IA: $147 de Fuel cada mes por $49, todos los modelos alojados por Dulus sin claves que administrar, una cloud PC tuya, Dulus OS y la API.
+La app es gratis con tus propias claves de API o un modelo local. **Operator** pone la IA: $59.97 de Fuel cada mes por $19.99, todos los modelos alojados por Dulus sin claves que administrar, una cloud PC tuya, Dulus OS y la API.
 
-| | **Free** | **Operator** · $49 al mes | **Company** · $99 al mes |
+| | **Free** | **Operator** · $19.99 al mes | **Company** · $49.99 al mes |
 |---|:---:|:---:|:---:|
 | La app de escritorio, cada herramienta, la Mesa Redonda y la memoria | ✓ | ✓ | ✓ |
 | Tus propias claves y modelos locales, $0 de Dulus | ✓ | ✓ | ✓ |
-| **Fuel cada mes**, el triple de lo que pagas | — | **$147** | **$297** |
+| **Fuel cada mes**, el triple de lo que pagas | — | **$59.97** | **$149.97** |
 | Todos los modelos alojados por Dulus, sin claves que administrar | con Fuel | ✓ | ✓ |
 | Una cloud PC tuya, sincronizada por la app de escritorio | — | ✓ | ✓ |
 | Dulus OS, el escritorio en tu navegador | — | ✓ | ✓ |
@@ -198,7 +198,7 @@ La app de escritorio la construye un solo desarrollador, [Kevin Rojo](https://x.
 | **Qué es** | El agente de terminal donde empezó todo | El producto completo: app de escritorio, terminal y teléfono |
 | **Dónde** | [github.com/KevRojo/Dulus](https://github.com/KevRojo/Dulus) · `pip install dulus` | [dulus.ai/download](https://dulus.ai/es/download/) |
 | **Código** | Abierto — este repo | Privado |
-| **Precio** | Gratis | Gratis con tus claves. Operator: $147 de Fuel por $49 al mes, con los modelos alojados, una cloud PC y Dulus OS |
+| **Precio** | Gratis | Gratis con tus claves. Operator: $59.97 de Fuel por $19.99 al mes, con los modelos alojados, una cloud PC y Dulus OS |
 
 Todo lo que ves en esta página vive en la app de escritorio.
 
@@ -208,12 +208,12 @@ Todo lo que ves en esta página vive en la app de escritorio.
 
 **¿Ya usas Dulus instalado con `pip`?** Escribe `/app`. Instala la última versión para tu sistema desde [dulus-updates](https://github.com/Dulus-Ai/dulus-updates/releases/latest), donde llegan las actualizaciones.
 
-**Gratis con tus claves, o con la IA incluida.** Inicias sesión con una cuenta gratis de Dulus, y tus propias claves y modelos locales no te cuestan nada con Dulus. **[Operator](https://dulus.online/es/account/?plan=operator#plans)** pone $147 de [Fuel](https://dulus.ai/es/fuel/) en tu cuenta cada mes por $49, con tarjeta: todos los modelos alojados por Dulus sin claves que administrar, una cloud PC tuya y Dulus OS. [Compara los planes](https://dulus.ai/es/pricing/).
+**Gratis con tus claves, o con la IA incluida.** Inicias sesión con una cuenta gratis de Dulus, y tus propias claves y modelos locales no te cuestan nada con Dulus. **[Operator](https://dulus.online/es/account/?plan=operator#plans)** pone $59.97 de [Fuel](https://dulus.ai/es/fuel/) en tu cuenta cada mes por $19.99, con tarjeta: todos los modelos alojados por Dulus sin claves que administrar, una cloud PC tuya y Dulus OS. [Compara los planes](https://dulus.ai/es/pricing/).
 
 ## Preguntas frecuentes
 
 ### La app es gratis. ¿Por qué pagar?
-Porque Free corre con tus claves y un plan corre con las nuestras. En Free la IA la pones tú: tus propias claves de API o un modelo en tu máquina. **Operator** pone $147 de Fuel en tu saldo cada mes por $49, para todos los modelos alojados por Dulus sin configurar nada, y abre lo que solo un plan tiene: una cloud PC tuya y Dulus OS. [Obtener Operator](https://dulus.online/es/account/?plan=operator#plans).
+Porque Free corre con tus claves y un plan corre con las nuestras. En Free la IA la pones tú: tus propias claves de API o un modelo en tu máquina. **Operator** pone $59.97 de Fuel en tu saldo cada mes por $19.99, para todos los modelos alojados por Dulus sin configurar nada, y abre lo que solo un plan tiene: una cloud PC tuya y Dulus OS. [Obtener Operator](https://dulus.online/es/account/?plan=operator#plans).
 
 ### ¿La app de escritorio es de código abierto?
 No. Dulus, el núcleo de código abierto, sí lo es, y lo seguirá siendo. El código de la app de escritorio no se publica.
