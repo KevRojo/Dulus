@@ -122,14 +122,14 @@ def test_grep_cannot_smuggle_a_preprocessor(tmp_path: Path, monkeypatch) -> None
 # ── Registry: always a string back, never an exception ────────────────────────
 
 
-def test_grep_with_null_path_does_not_raise(tmp_path: Path, monkeypatch) -> None:
+def test_grep_with_null_path_does_not_raise(tmp_path: Path, monkeypatch, dulus_session) -> None:
     monkeypatch.chdir(tmp_path)
     (tmp_path / "a.txt").write_text("needle\n", encoding="utf-8")
     out = execute_tool("Grep", {"pattern": "needle", "path": None}, {})
     assert isinstance(out, str)
 
 
-def test_a_tool_calling_sys_exit_does_not_exit_dulus() -> None:
+def test_a_tool_calling_sys_exit_does_not_exit_dulus(dulus_session) -> None:
     def quitter(params, config):
         raise SystemExit(2)
 
@@ -141,7 +141,7 @@ def test_a_tool_calling_sys_exit_does_not_exit_dulus() -> None:
     assert out.startswith("Error executing ZzQuitter")
 
 
-def test_concurrent_captures_keep_their_own_output_and_restore_stdout() -> None:
+def test_concurrent_captures_keep_their_own_output_and_restore_stdout(dulus_session) -> None:
     real_stdout = sys.stdout
     a_in = threading.Event()
     b_in = threading.Event()
@@ -179,7 +179,7 @@ def test_concurrent_captures_keep_their_own_output_and_restore_stdout() -> None:
     assert sys.stdout is real_stdout, "sys.stdout left pointing at a tool buffer"
 
 
-def test_other_threads_print_through_while_a_tool_captures(capsys) -> None:
+def test_other_threads_print_through_while_a_tool_captures(capsys, dulus_session) -> None:
     inside = threading.Event()
     release = threading.Event()
 

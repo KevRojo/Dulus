@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # ── webchat server ────────────────────────────────────────────────────────────
 
 
+@pytest.mark.usefixtures("dulus_session")
 class TestWebchatServer:
     def test_create_app_succeeds(self):
         """create_app() must build without importing removed modules."""

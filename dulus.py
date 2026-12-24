@@ -8396,6 +8396,18 @@ def cmd_fuel(args: str, _state, config) -> bool:
     return True
 
 
+def _account_recovery(command: str) -> str | None:
+    """Only the sign-in command and its browser options can run signed out."""
+    parts = command.removeprefix("/").lower().split()
+    if parts == ["login"]:
+        return ""
+    options = {"force", "--browser", "--headless", "--no-browser", "headless"}
+    if (parts[:2] in (["login", "dulus"], ["login", "account"])
+            and all(arg in options for arg in parts[2:])):
+        return " ".join(parts[1:])
+    return None
+
+
 def cmd_login(args: str, _state, config) -> bool:
     """Sign in to a provider — or to Dulus itself.
 
@@ -8432,9 +8444,18 @@ def cmd_login(args: str, _state, config) -> bool:
             dulus_account.create_api_key(name, notify=lambda m: print(clr(m, "cyan")))
             return True
 
+        if force and os.environ.get("DULUS_API_KEY", "").strip():
+            warn("Unset DULUS_API_KEY before signing in to a different Dulus account.")
+            return True
         if not force:
-            store = dulus_account.load_store()
-            if store.get("access_token") and not dulus_account._token_expired(store):
+            status = dulus_account.session_status(renew=False)
+            if status == "invalid_key":
+                warn("Unset DULUS_API_KEY before signing in to a different Dulus account.")
+                return True
+            if status == "offline":
+                warn("Couldn't verify your Dulus account. Check your connection or HTTPS_PROXY.")
+                return True
+            if status == "active":
                 print(clr("✅ Dulus account already signed in.", "green"))
                 bal = dulus_account.account_balance(notify=lambda m: None)
                 if bal:
@@ -8446,17 +8467,17 @@ def cmd_login(args: str, _state, config) -> bool:
                 print(clr("Use `/login dulus force` to sign in again, `/login dulus key` for API key, or `/fuel` anytime.", "green"))
                 return True
 
-        if force:
-            dulus_account.clear_store()
         print(clr("Starting Dulus sign-in (OAuth 2.0 + PKCE)…", "cyan"), flush=True)
         try:
+            if force:
+                dulus_account.clear_store()
             # Flushed: Git Bash hands Dulus a pipe, which would hold the link
             # back until the sign-in it's needed for is over.
             token = dulus_account.login(notify=lambda m: print(clr(m, "cyan"), flush=True),
                                         browser=browser, out=sys.stdout)
         except Exception as e:
             token = None
-            print(clr(f"Sign-in error: {e}", "red"))
+            print(clr(f"Sign-in error ({type(e).__name__}).", "red"))
         if token:
             print(clr("✅ Signed in to your Dulus account.", "green"))
             bal = dulus_account.account_balance(notify=lambda m: None)
@@ -10773,6 +10794,14 @@ def handle_slash(line: str, state, config, *, raise_errors: bool = False) -> Uni
         return False
     cmd = parts[0].lower()
     args = parts[1] if len(parts) > 1 else ""
+    if cmd not in {"help", "exit", "quit"} and _account_recovery(line) is None:
+        from login_gate import account_error
+        if problem := account_error():
+            err(problem, report=False)
+            if raise_errors:
+                _emit_error(problem)
+                raise SystemExit(2)
+            return True
     handler = COMMANDS.get(cmd)
     if handler:
         try:
@@ -13273,18 +13302,21 @@ def repl(config: dict, initial_prompt: str | None = None):
 
 # ── Entry point ────────────────────────────────────────────────────────────
 
-def _require_dulus_login(args: argparse.Namespace) -> None:
-    """Keep account recovery reachable, then check every operational CLI mode."""
-    if args.exec_cmd:
-        command = " ".join(args.exec_cmd).strip().strip("\"'").removeprefix("/").lower().split()
-        if command == ["login"] or command[:2] in (["login", "dulus"], ["login", "account"]):
-            return
+def _require_dulus_login(args: argparse.Namespace) -> str | None:
+    """Return recovery arguments for a sign-in only, otherwise require an account."""
+    operational = ("run_tool", "job_id", "job_path", "daemon", "print_mode", "prompt")
+    if args.exec_cmd and not any(getattr(args, flag, None) for flag in operational):
+        command = " ".join(args.exec_cmd).strip().strip("\"'")
+        recovery = _account_recovery(command)
+        if recovery is not None:
+            return recovery
 
     from login_gate import require_login
 
     protocol = _protocol_enabled()
     require_login(allow_prompt=not protocol and not args.run_tool,
                   renew=not args.exec_cmd, report_error=_emit_error if protocol else None)
+    return None
 
 
 def main():
@@ -13349,7 +13381,14 @@ def main():
         os.environ["DULUS_NO_ANIMATIONS"] = "1"
 
     # No account, no Dulus: sign in (or learn how) before anything else runs.
-    _require_dulus_login(args)
+    recovery = _require_dulus_login(args)
+    if recovery is not None:
+        # Keep sign-in separate from command/skill dispatch and runtime setup.
+        cmd_login(recovery, None, {})
+        return
+
+    from tools import initialize_extensions
+    initialize_extensions()
 
     from config import load_config, save_config, has_api_key
     from providers import detect_provider, PROVIDERS

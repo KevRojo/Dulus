@@ -5,6 +5,8 @@ import os
 import sys
 import time
 import types
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import Mock
 
 import pytest
 
@@ -33,6 +35,8 @@ class _Pipe:
 def store(tmp_path, monkeypatch):
     path = tmp_path / "account.json"
     monkeypatch.setattr(dulus_account, "_store_path", lambda: path)
+    monkeypatch.setattr(dulus_account, "_confirmation", None)
+    monkeypatch.setattr(login_gate, "_renewal_owner", None)
     monkeypatch.delenv("DULUS_API_KEY", raising=False)
     return path
 
@@ -58,13 +62,29 @@ def _expired_session():
 
 # ── session_status ──────────────────────────────────────────────────────────
 
-def test_dulus_key_counts_as_signed_in(store, monkeypatch):
+def test_account_key_needs_confirmation_even_with_an_existing_session(store, monkeypatch):
+    import requests
+
+    dulus_account.save_store({"access_token": "oauth", "lease_token": "other-account",
+                              "expires_at": time.time() + 600})
     monkeypatch.setenv("DULUS_API_KEY", KEY)
-    assert dulus_account.session_status() == "active"
+    get = Mock(side_effect=[_Resp(401), _Resp(403), _Resp(200, {"availableUnits": 0})])
+    monkeypatch.setattr(requests, "get", get)
+    assert dulus_account.session_status() == "invalid_key"
+    assert dulus_account.session_status(renew=False) == "invalid_key"
+    assert dulus_account.session_status(renew=False) == "active"
+    assert get.call_count == 3
+    for call in get.call_args_list:
+        assert call.args == ("https://control.dulus.ai/v1/fuel",)
+        assert call.kwargs["headers"] == {"Authorization": f"Bearer {KEY}"}
+        assert call.kwargs["allow_redirects"] is False
+        assert 0 < call.kwargs["timeout"] <= 10
 
 
-@pytest.mark.parametrize("key", ["sk-proj-not-a-dulus-key-at-all", "dulus_sk_short"])
+@pytest.mark.parametrize("key", ["sk-proj-not-a-dulus-key-at-all", "dulus_sk_short",
+                                 KEY + "\ninvalid", KEY + " " + KEY])
 def test_foreign_or_broken_key_is_rejected(store, monkeypatch, key):
+    monkeypatch.setattr("requests.get", lambda *a, **k: pytest.fail("sent a malformed key"))
     monkeypatch.setenv("DULUS_API_KEY", key)
     assert dulus_account.session_status() == "invalid_key"
 
@@ -73,20 +93,163 @@ def test_no_session_means_none(store):
     assert dulus_account.session_status() == "none"
 
 
-def test_live_token_needs_no_network(store, monkeypatch):
-    calls = _fake_post(monkeypatch, AssertionError("no network expected"))
-    dulus_account.save_store({"access_token": "t", "refresh_token": "r", "expires_at": time.time() + 600})
-    assert dulus_account.session_status() == "active"
+def test_local_metadata_cannot_confirm_a_session(store, monkeypatch):
+    calls = _fake_post(monkeypatch, AssertionError("a worker must not rotate tokens"))
+    dulus_account.save_store({"access_token": "t", "refresh_token": "r",
+                              "expires_at": time.time() + 600, "verified": True})
+    assert dulus_account.session_status(renew=False) == "none"
+    get = Mock(return_value=_Resp(401))
+    monkeypatch.setattr("requests.get", get)
+    dulus_account.save_store({**dulus_account.load_store(), "lease_token": "unconfirmed"})
+    assert dulus_account.session_status(renew=False) == "none"
+    assert get.call_args.kwargs["headers"] == {"X-Dulus-Lease": "unconfirmed"}
     assert calls == []
+
+
+@pytest.mark.parametrize("payload", [
+    {}, [], {"active": True}, {"availableUnits": True}, {"availableUnits": None},
+    {"availableUnits": 0, "error": "denied"}, {"availableUnits": "invalid"},
+])
+def test_ambiguous_success_does_not_grant_access(store, monkeypatch, payload):
+    monkeypatch.setenv("DULUS_API_KEY", KEY)
+    monkeypatch.setattr("requests.get", Mock(return_value=_Resp(200, payload)))
+    assert dulus_account.session_status() == "offline"
+
+
+@pytest.mark.parametrize("result", [
+    _Resp(302, {"availableUnits": 1}), _Resp(429), _Resp(503), OSError("network down"),
+])
+def test_failed_verification_never_admits_or_erases_the_account(store, monkeypatch, result):
+    dulus_account.save_store({"access_token": "t", "lease_token": "lease", "refresh_token": "r",
+                              "expires_at": time.time() + 600})
+    get = Mock(side_effect=[result, _Resp(200, {"availableUnits": "0"})])
+    monkeypatch.setattr("requests.get", get)
+    monkeypatch.setattr("requests.post", lambda *a, **k: pytest.fail("unnecessary refresh"))
+    assert dulus_account.session_status() == "offline"
+    assert dulus_account.load_store()["refresh_token"] == "r"
+    assert dulus_account.session_status() == "active"
+
+
+def test_concurrent_calls_share_only_a_recent_confirmation_for_this_key(store, monkeypatch):
+    clock = _Clock()
+    monkeypatch.setattr(dulus_account, "time", clock)
+    monkeypatch.setenv("DULUS_API_KEY", KEY)
+    get = Mock(side_effect=[_Resp(200, {"availableUnits": 100}), _Resp(401), _Resp(403)])
+    monkeypatch.setattr("requests.get", get)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        assert list(pool.map(dulus_account.session_status, [False] * 16)) == ["active"] * 16
+    assert get.call_count == 1
+    clock.sleep(dulus_account._CHECK_INTERVAL)
+    assert dulus_account.session_status() == "invalid_key"
+    monkeypatch.setenv("DULUS_API_KEY", KEY + "changed")
+    assert dulus_account.session_status() == "invalid_key"
+    assert get.call_count == 3
+
+
+def test_session_change_and_logout_take_effect_before_recheck(store, monkeypatch):
+    import json
+
+    saved = {"access_token": "one", "lease_token": "first", "expires_at": time.time() + 600}
+    dulus_account.save_store(saved)
+    get = Mock(side_effect=[_Resp(200, {"availableUnits": 0}), _Resp(401)])
+    monkeypatch.setattr("requests.get", get)
+    assert dulus_account.session_status() == "active"
+    assert dulus_account.session_status(renew=False) == "active"
+    store.write_text(json.dumps({**saved, "lease_token": "second"}), encoding="utf-8")
+    assert dulus_account.session_status() == "none"
+    assert get.call_count == 2
+    dulus_account.clear_store()
+    assert dulus_account.session_status() == "none"
+
+
+def test_confirmation_does_not_cross_processes(store, monkeypatch):
+    monkeypatch.setenv("DULUS_API_KEY", KEY)
+    get = Mock(side_effect=[_Resp(200, {"availableUnits": 0}), _Resp(401)])
+    monkeypatch.setattr("requests.get", get)
+    assert dulus_account.session_status() == "active"
+    child = os.getpid() + 1
+    monkeypatch.setattr(os, "getpid", lambda: child)
+    assert dulus_account.session_status(renew=False) == "invalid_key"
+    assert get.call_count == 2
+
+
+def test_lease_expiry_ends_a_recent_confirmation_in_a_worker(store, monkeypatch):
+    clock = _Clock()
+    monkeypatch.setattr(dulus_account, "time", clock)
+    dulus_account.save_store({
+        "access_token": "token", "expires_at": clock.time() + 600, "refresh_token": "r",
+        "lease_token": "lease", "lease_expires_at": clock.time() + 10,
+    })
+    get = Mock(return_value=_Resp(200, {"availableUnits": 0}))
+    monkeypatch.setattr("requests.get", get)
+    monkeypatch.setattr("requests.post", lambda *a, **k: pytest.fail("worker tried to renew"))
+    assert dulus_account.session_status(renew=False) == "active"
+    clock.sleep(10)
+    assert dulus_account.session_status(renew=False) == "none"
+    get.assert_called_once()
 
 
 def test_expired_token_renews(store, monkeypatch):
     _expired_session()
+    dulus_account.save_store({**dulus_account.load_store(), "lease_token": "lease"})
     calls = _fake_post(monkeypatch, _Resp(200, {"access_token": "new", "refresh_token": "r2", "expires_in": 3600}))
     assert dulus_account.session_status() == "active"
     assert calls and calls[0][1]["refresh_token"] == "r1"
     saved = dulus_account.load_store()
     assert saved["access_token"] == "new" and saved["refresh_token"] == "r2"
+    assert saved["lease_token"] == "lease"
+    assert dulus_account.session_status(renew=False) == "active"
+
+
+def test_a_late_refresh_cannot_restore_a_signed_out_session(store, monkeypatch):
+    _expired_session()
+
+    def reply(*args, **kwargs):
+        store.unlink()
+        return _Resp(200, {"access_token": "new", "refresh_token": "r2"})
+
+    monkeypatch.setattr("requests.post", reply)
+    assert dulus_account.session_status() == "none"
+    assert not store.exists()
+
+
+def test_a_late_account_read_cannot_authorize_after_sign_out(store, monkeypatch):
+    dulus_account.save_store({
+        "access_token": "access", "lease_token": "lease", "expires_at": time.time() + 600,
+    })
+
+    def reply(*args, **kwargs):
+        store.unlink()
+        return _Resp(200, {"availableUnits": 0})
+
+    monkeypatch.setattr("requests.get", reply)
+    assert dulus_account.session_status(renew=False) == "none"
+    assert not store.exists()
+
+
+def test_a_late_account_read_cannot_authorize_a_different_key(store, monkeypatch):
+    monkeypatch.setenv("DULUS_API_KEY", KEY)
+
+    def reply(*args, **kwargs):
+        monkeypatch.setenv("DULUS_API_KEY", KEY + "other")
+        return _Resp(200, {"availableUnits": 0})
+
+    monkeypatch.setattr("requests.get", reply)
+    assert dulus_account.session_status(renew=False) == "invalid_key"
+
+
+@pytest.mark.parametrize("payload", [
+    {"access_token": "token", "error": "invalid_grant"},
+    {"access_token": "not a header"}, {"access_token": ["token"]},
+    {"access_token": "token", "token_type": "other"},
+    {"access_token": "token", "expires_in": 0},
+])
+def test_malformed_refresh_never_establishes_a_session(store, monkeypatch, payload):
+    _expired_session()
+    _fake_post(monkeypatch, _Resp(200, payload))
+    assert dulus_account.session_status() == "offline"
+    assert dulus_account.session_status(renew=False) == "none"
+    assert dulus_account.load_store()["access_token"] == "old"
 
 
 def test_refused_renewal_means_sign_in_again(store, monkeypatch):
@@ -161,7 +324,8 @@ def network(store, monkeypatch):
     script: dict = {}
     calls: list = []
 
-    def send(url, **_):
+    def send(url, **kwargs):
+        assert kwargs["allow_redirects"] is False
         calls.append(url)
         replies = script[url]
         reply = replies.pop(0) if len(replies) > 1 else replies[0]
@@ -208,6 +372,22 @@ def test_login_still_hands_back_just_the_token(network):
     script, _ = network
     script.update(_a_clean_sign_in())
     assert dulus_account.login(notify=lambda m: None) == "cli"
+
+
+@pytest.mark.parametrize("url, body", [
+    (_POLL, {"access_token": "a0", "error": "access_denied"}),
+    (_LEASE, {"leaseToken": "lease", "error": "denied"}),
+    (_AUTHORIZE, {"code": "c0", "state": "unexpected"}),
+    (_AUTHORIZE, {"code": "c0", "error": "access_denied"}),
+    (_EXCHANGE, {"access_token": "cli", "error": "invalid_grant"}),
+])
+def test_inconsistent_grants_are_refused(network, url, body):
+    script, calls = network
+    script.update(_a_clean_sign_in())
+    script[url] = [_Resp(200, body)]
+    assert dulus_account.sign_in(notify=lambda _: None) == ("refused", None)
+    assert calls[-1] == url
+    assert dulus_account.session_status(renew=False) == "none"
 
 
 def test_a_login_server_that_never_answers_is_unreachable(network):
@@ -315,6 +495,7 @@ def gate(monkeypatch):
 
     def sign_in(notify=print, **options):
         seen["login_options"] = options
+        seen["answer"] = "active"
         return seen.setdefault("login", ("ok", "token"))
 
     monkeypatch.setattr(dulus_account, "session_status", status)
@@ -356,6 +537,13 @@ def test_gate_stops_when_the_session_check_fails(monkeypatch, capsys):
 def test_gate_signs_you_in(gate):
     dulus._require_dulus_login(_args())
     assert gate["login"] == ("ok", "token")
+
+
+def test_gate_stops_if_a_sign_in_did_not_establish_a_session(gate, monkeypatch):
+    monkeypatch.setattr(dulus_account, "sign_in", lambda **kw: ("ok", "token"))
+    with pytest.raises(SystemExit) as exc:
+        dulus._require_dulus_login(_args())
+    assert exc.value.code == 2
 
 
 def test_gate_stops_when_sign_in_does_not_finish(gate):
@@ -436,6 +624,7 @@ def test_the_sign_in_link_goes_to_the_terminal_even_with_stdout_redirected(gate,
         notify("https://dulus.us.auth0.com/activate?user_code=ABCD-EFGH")
         shown_while_waiting.append(stderr.flushed)  # what's on screen while polling
         assert options["out"] is stderr  # the QR goes there too
+        gate["answer"] = "active"
         return "ok", "token"
 
     monkeypatch.setattr(dulus_account, "sign_in", sign_in)
@@ -459,6 +648,7 @@ def test_the_sign_in_link_is_flushed_through_a_git_bash_pipe(gate, monkeypatch):
     def sign_in(notify=print, **options):
         notify("https://dulus.us.auth0.com/activate?user_code=ABCD-EFGH")
         shown_while_waiting.append(pipe.flushed)
+        gate["answer"] = "active"
         return "ok", "token"
 
     monkeypatch.setattr(dulus_account, "sign_in", sign_in)
@@ -467,7 +657,7 @@ def test_the_sign_in_link_is_flushed_through_a_git_bash_pipe(gate, monkeypatch):
     assert "user_code=ABCD-EFGH" in shown_while_waiting[0]
 
 
-def test_a_crash_inside_the_sign_in_is_a_failed_sign_in_not_a_traceback(gate, monkeypatch, capsys):
+def test_sign_in_errors_do_not_echo_exception_contents(gate, monkeypatch, capsys):
     def sign_in(notify=print, **options):
         raise RuntimeError("proxy ate the reply")
 
@@ -476,7 +666,9 @@ def test_a_crash_inside_the_sign_in_is_a_failed_sign_in_not_a_traceback(gate, mo
         dulus._require_dulus_login(_args())
 
     assert exc.value.code == 1
-    assert "Sign-in failed (RuntimeError: proxy ate the reply)" in capsys.readouterr().out
+    text = capsys.readouterr().out
+    assert "Sign-in failed (RuntimeError)" in text
+    assert "proxy ate the reply" not in text
 
 
 def test_gate_without_a_person_explains_and_exits(gate, monkeypatch, capsys):
@@ -493,7 +685,7 @@ def test_gate_names_a_bad_key(gate, capsys):
     gate["answer"] = "invalid_key"
     with pytest.raises(SystemExit):
         dulus._require_dulus_login(_args())
-    assert "isn't a Dulus key" in capsys.readouterr().err
+    assert "isn't a valid Dulus account key" in capsys.readouterr().err
 
 
 def test_gate_protocol_mode_reports_through_the_protocol(gate, monkeypatch):
@@ -529,6 +721,11 @@ def test_gate_keeps_dulus_account_recovery_available(gate, over):
     {"job_id": "abc"},
     {"job_path": "job.json", "exec_cmd": ["status"]},
     {"exec_cmd": ["login", "claude"]},
+    {"exec_cmd": ["login", "dulus", "key"]},
+    {"exec_cmd": ["login", "dulus", "unknown"]},
+    {"exec_cmd": ["login", "dulus"], "run_tool": "Read"},
+    {"exec_cmd": ["login", "account"], "daemon": True},
+    {"exec_cmd": ["login"], "job_path": "job.json"},
     {"exec_cmd": ["/logout"]},
 ])
 def test_operational_commands_and_job_flags_require_an_account(gate, monkeypatch, over):
@@ -542,14 +739,17 @@ def test_operational_commands_and_job_flags_require_an_account(gate, monkeypatch
 def test_standalone_setup_and_server_launchers_require_an_account(store, monkeypatch):
     from backend import server
     import webchat
+    import webchat_server
     import welcome
 
     monkeypatch.setenv("CI", "true")
     monkeypatch.setattr(welcome, "_offer_dulus_app", lambda: pytest.fail("offered app"))
     monkeypatch.setattr(webchat, "Flask", lambda *_: pytest.fail("created WebChat"))
+    monkeypatch.setattr(webchat_server, "Flask", lambda *_: pytest.fail("created WebChat"))
     monkeypatch.setattr(server, "start_watcher", lambda *_: pytest.fail("started dashboard"))
 
-    for launch in (lambda: welcome.run_welcome_wizard({}), webchat.create_app, server.run_server):
+    for launch in (lambda: welcome.run_welcome_wizard({}), webchat.create_app,
+                   webchat_server.create_app, server.run_server):
         with pytest.raises(SystemExit) as exc:
             launch()
         assert exc.value.code == 2

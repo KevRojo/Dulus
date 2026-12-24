@@ -25,7 +25,7 @@ def test_coerce_tool_input(raw, expected) -> None:
     assert _coerce_tool_input(raw) == expected
 
 
-def test_agent_loop_survives_a_null_tool_input(monkeypatch) -> None:
+def test_agent_loop_survives_a_null_tool_input(monkeypatch, dulus_session) -> None:
     turns = iter([
         AssistantTurn("", [{"id": "c1", "name": "Bash", "input": None}], 1, 1),
         AssistantTurn("done", [], 1, 1),

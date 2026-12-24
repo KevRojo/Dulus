@@ -80,7 +80,7 @@
 pip install dulus && dulus
 ```
 
-En el primer arranque, inicia sesión o crea una **cuenta gratuita de Dulus**. Después puedes elegir modelos alojados por Dulus, tu propia clave de proveedor, una suscripción existente o un modelo local con Ollama. Si no puedes conectar con el servicio de autenticación, revisa tu conexión o `HTTPS_PROXY` y vuelve a intentarlo. Para CI o servidores, configura `DULUS_API_KEY` con una clave de tu cuenta generada con `/login dulus key`.
+En el primer arranque, inicia sesión o crea una **cuenta gratuita de Dulus**. Dulus verifica la cuenta por internet al arrancar y periódicamente durante el uso, incluso con claves propias, suscripciones de otros proveedores o modelos locales de Ollama. Si la verificación falla, revisa tu conexión o `HTTPS_PROXY` y vuelve a intentarlo. Para CI o servidores, configura `DULUS_API_KEY` con una clave de tu cuenta generada con `/login dulus key`.
 
 ### Instalador One-liner (recomendado)
 
