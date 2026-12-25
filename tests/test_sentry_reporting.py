@@ -59,7 +59,7 @@ def test_report_false_still_shows_and_records_the_error(reported, capsys) -> Non
     ("/checkpoint nope", "Unknown subcommand: nope"),
 ])
 def test_a_typo_in_a_command_is_not_a_sentry_event(line, message, reported, capsys,
-                                                   monkeypatch) -> None:
+                                                   monkeypatch, dulus_session) -> None:
     dulus = pytest.importorskip("dulus")
     monkeypatch.setattr(cfgmod, "save_config", lambda c: None)
     conf = dict(cfgmod.DEFAULTS, _session_id="test")
@@ -70,7 +70,7 @@ def test_a_typo_in_a_command_is_not_a_sentry_event(line, message, reported, caps
     assert reported == []
 
 
-def test_a_crashing_command_still_reaches_sentry(reported, monkeypatch) -> None:
+def test_a_crashing_command_still_reaches_sentry(reported, monkeypatch, dulus_session) -> None:
     dulus = pytest.importorskip("dulus")
 
     def broken(args, state, config):

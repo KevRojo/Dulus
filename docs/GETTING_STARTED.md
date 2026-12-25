@@ -110,7 +110,19 @@ Note: Skip `sounddevice` (no usable PortAudio on Android). Voice features won't 
 
 ## First Run
 
-When you run `dulus` for the first time, the welcome wizard guides you through a 30-second setup:
+Run `dulus` and sign in or create a **free Dulus account** before the welcome wizard.
+Open the link and approve the code on any device. Over SSH, you can also run
+`dulus -c "login dulus --headless"` to skip opening a browser on the server.
+
+Dulus checks the account online at startup and periodically during use, including
+when you use local models or your own provider keys. These checks work with a zero
+balance and never run a model. If verification fails, check access to
+`control.dulus.ai` and your `HTTPS_PROXY` settings. Help and version information
+remain available offline with `dulus --help` and `dulus --version`.
+
+For CI and Docker, use `/login dulus key` in a signed-in terminal and store the key
+as the `DULUS_API_KEY` secret. This key takes precedence over a saved sign-in.
+Unset it to use the interactive account again.
 
 ### Step 1: Your Name
 
@@ -134,18 +146,14 @@ Que proveedor queres usar de entrada?
  10. LiteLLM gateway (100+ providers)
 ```
 
-### Step 3: Sign In (Zero API Key)
+### Step 3: Connect Your Provider
 
-If you picked the Dulus account in Step 2, Dulus opens your browser for an
-OAuth sign-in and stores the token locally — nothing is pasted by hand:
-
-```
-Dulus hosted models — no provider API key needed.
-Sign in now to activate them (opens your browser).
-```
+Dulus-hosted models use the account you signed in with and draw from its Fuel
+balance. For another provider, supply its API key when prompted or choose a
+local model.
 
 Already paying for Claude, ChatGPT, Kimi, or Grok? Run `/login claude`,
-`/login chatgpt`, `/login kimi`, or `/login grok` instead and Dulus will use
+`/login chatgpt`, `/login kimi`, or `/login grok` and Dulus will use
 that subscription as the agent backend.
 
 ### Step 4: Optional Setup

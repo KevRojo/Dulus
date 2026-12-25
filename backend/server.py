@@ -66,6 +66,10 @@ class DulusHandler(SimpleHTTPRequestHandler):
     def _safe_handle(self, handler_fn):
         """Wrap request handlers so unhandled exceptions return 500 instead of killing the server thread."""
         try:
+            from login_gate import account_error
+            if problem := account_error():
+                self._error(problem, 403)
+                return
             handler_fn()
         except (BrokenPipeError, ConnectionResetError):
             pass
@@ -97,6 +101,8 @@ class DulusHandler(SimpleHTTPRequestHandler):
 
     def _sse_stream(self, client_q: queue.Queue):
         """Send SSE headers and stream from queue until client disconnects."""
+        from login_gate import account_error
+
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
@@ -111,11 +117,12 @@ class DulusHandler(SimpleHTTPRequestHandler):
             while True:
                 try:
                     msg = client_q.get(timeout=30)
-                    self.wfile.write(msg.encode("utf-8"))
-                    self.wfile.flush()
                 except queue.Empty:
-                    self.wfile.write(b":\n\n")
-                    self.wfile.flush()
+                    msg = ":\n\n"
+                if account_error():
+                    return
+                self.wfile.write(msg.encode("utf-8"))
+                self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             pass
         finally:

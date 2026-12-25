@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -35,21 +35,27 @@ def test_pkce_pair_matches_the_s256_challenge_the_server_will_check() -> None:
 
 
 def test_tokens_round_trip_through_the_store(isolated_home) -> None:
+    path = isolated_home / "account.json"
+    path.write_text("{}", encoding="utf-8")
+    if os.name != "nt":
+        path.chmod(0o644)
     dulus_account.save_store({"access_token": "abc", "refresh_token": "def"})
 
     assert dulus_account.load_store()["access_token"] == "abc"
-    assert (isolated_home / "account.json").exists()
+    if os.name != "nt":
+        assert path.stat().st_mode & 0o777 == 0o600
 
     dulus_account.clear_store()
     assert dulus_account.load_store() == {}
 
 
-def test_a_corrupt_store_reads_as_signed_out_instead_of_crashing(isolated_home) -> None:
-    (isolated_home / "account.json").write_text("{not json", encoding="utf-8")
+@pytest.mark.parametrize("contents", ["{not json", "[]", "null", '"token"'])
+def test_a_corrupt_store_reads_as_signed_out_instead_of_crashing(isolated_home, contents) -> None:
+    (isolated_home / "account.json").write_text(contents, encoding="utf-8")
 
-    # A truncated write must not make the CLI unusable.
     assert dulus_account.load_store() == {}
     assert dulus_account.access_token(notify=lambda _m: None) == ""
+    assert dulus_account.session_status(renew=False) == "none"
 
 
 def test_expiry_uses_a_buffer_so_tokens_do_not_die_in_flight() -> None:
@@ -67,6 +73,7 @@ def test_persisted_expiry_is_earlier_than_the_servers(isolated_home) -> None:
     # expires while it is still in flight.
     assert store["expires_at"] < before + 3600
     assert store["expires_at"] > before + 3000
+    assert dulus_account.session_status(renew=False) == "none"
 
 
 def test_an_explicit_api_key_wins_over_a_stored_session(isolated_home, monkeypatch) -> None:
@@ -113,7 +120,8 @@ def test_an_expired_token_is_refreshed_transparently(isolated_home, monkeypatch)
                 "expires_in": 3600,
             }
 
-    def _post(url, json=None, timeout=None, headers=None):
+    def _post(url, json=None, timeout=None, headers=None, allow_redirects=True):
+        assert allow_redirects is False
         captured["url"] = url
         captured["body"] = json
         return _Response()
@@ -162,6 +170,13 @@ def test_minting_a_key_requires_being_signed_in(isolated_home) -> None:
 
     assert dulus_account.create_api_key(notify=messages.append) is None
     assert any("Sign in first" in m for m in messages)
+
+
+def test_an_explicit_account_key_cannot_issue_keys(monkeypatch) -> None:
+    dulus_account.save_store({"access_token": "oauth", "expires_at": time.time() + 600})
+    monkeypatch.setenv("DULUS_API_KEY", "dulus_sk_" + "a" * 32)
+    monkeypatch.setattr("requests.post", lambda *a, **k: pytest.fail("attempted to mint a key"))
+    assert dulus_account.create_api_key(notify=lambda _: None) is None
 
 
 def test_the_client_is_public_and_ships_no_secret() -> None:

@@ -23,7 +23,7 @@ def test_detect_provider_routes_chatgpt_models():
     assert providers.detect_provider("o3-mini") == "openai"
 
 
-def test_stream_dispatches_to_chatgpt_oauth(monkeypatch):
+def test_stream_dispatches_to_chatgpt_oauth(monkeypatch, dulus_session):
     seen = []
 
     def fake(model, system, messages, tool_schemas, config):

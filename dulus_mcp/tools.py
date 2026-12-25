@@ -1,10 +1,7 @@
 """Register MCP tools into the central tool_registry.
 
-Importing this module:
-1. Loads .mcp.json config files
-2. Connects to each configured MCP server
-3. Discovers tools from each server
-4. Registers each tool into tool_registry so Claude can use them
+After account verification, the runtime calls start_mcp() to load .mcp.json,
+connect to configured servers and register their tools in the background.
 
 MCP tool qualified names follow the pattern:
     mcp__<server_name>__<tool_name>
@@ -117,15 +114,13 @@ def get_connect_errors() -> Dict[str, Optional[str]]:
     return dict(_connect_errors)
 
 
-# ── Auto-initialize on import ─────────────────────────────────────────────────
-# Connect in a background thread so startup is not blocked.
+def start_mcp() -> None:
+    """Connect in the background only when the runtime is ready for extensions."""
+    threading.Thread(target=_background_init, daemon=True, name="dulus-mcp").start()
 
-def _background_init():
+
+def _background_init() -> None:
     try:
         initialize_mcp()
     except Exception:
         pass
-
-
-_bg_thread = threading.Thread(target=_background_init, daemon=True)
-_bg_thread.start()

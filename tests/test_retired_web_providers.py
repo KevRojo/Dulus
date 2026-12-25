@@ -55,7 +55,9 @@ def test_other_provider_names_remain_selectable(model, provider):
     assert providers.detect_provider(model) == provider
 
 
-def test_resume_keeps_transcript_and_requires_explicit_model_change(tmp_path, monkeypatch):
+def test_resume_keeps_transcript_and_requires_explicit_model_change(
+    tmp_path, monkeypatch, dulus_session,
+):
     config_file = tmp_path / "config.json"
     monkeypatch.setattr(config, "CONFIG_FILE", config_file)
     auth = tmp_path / "gemini_web.json"
@@ -93,7 +95,7 @@ def test_resume_keeps_transcript_and_requires_explicit_model_change(tmp_path, mo
 
 
 @pytest.mark.parametrize("command", ["/model claude-code:opus", "/config model=claude-web/opus"])
-def test_rejected_selection_keeps_current_model(command, monkeypatch, capsys):
+def test_rejected_selection_keeps_current_model(command, monkeypatch, capsys, dulus_session):
     cfg = {"model": "dulus/dulus-b-27b"}
     monkeypatch.setattr(config, "save_config", lambda *_: pytest.fail("saved a removed provider"))
     assert dulus.handle_slash(command, None, cfg)
@@ -107,13 +109,23 @@ def test_rejected_selection_keeps_current_model(command, monkeypatch, capsys):
     (["--model", "claude-code:opus", "-p", "hello"], "claude-code"),
 ])
 def test_one_shot_reports_error_for_removed_commands_and_saved_models(args, expected, tmp_path):
+    from tests import account_server
+
     (tmp_path / "config.json").write_text(json.dumps({
         "model": "gemini-web/gemini-latest", "telemetry": False,
     }), encoding="utf-8")
     env = dict(os.environ, DULUS_CONFIG_DIR=str(tmp_path), DULUS_HOME=str(tmp_path),
-               DULUS_API_KEY="dulus_sk_" + "x" * 32)
+               DULUS_API_KEY=account_server.KEY)
+    driver = """
+import runpy
+from unittest.mock import patch
+from tests import account_server
+
+with patch("analytics.track"), patch("requests.get", account_server.get):
+    runpy.run_module("dulus", run_name="__main__")
+"""
     run = subprocess.run(
-        [sys.executable, "-m", "dulus", "--output", "json", *args],
+        [sys.executable, "-c", driver, "--output", "json", *args],
         cwd=Path(dulus.__file__).parent, env=env, capture_output=True, encoding="utf-8", timeout=20,
     )
     assert run.returncode == 1
@@ -136,7 +148,7 @@ def test_harvest_commands_are_absent_from_help_dispatch_and_completions(capsys):
     assert "gemini/gemini-2.0-flash" in dulus._model_dynamic_completions("gemini/")
 
 
-def test_old_slash_alias_cannot_fall_through_to_a_saved_skill(monkeypatch, capsys):
+def test_old_slash_alias_cannot_fall_through_to_a_saved_skill(monkeypatch, capsys, dulus_session):
     import skill
 
     monkeypatch.setattr(skill, "find_skill", lambda *_: pytest.fail("looked up a retired command"))
