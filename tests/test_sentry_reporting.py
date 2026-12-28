@@ -9,9 +9,12 @@ really crashes still has to reach Sentry.
 from __future__ import annotations
 
 import os
+import shutil
+import ssl
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -19,6 +22,11 @@ import common
 import config as cfgmod
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="browser SDK checks require Node.js")
+def test_browser_sentry_filter() -> None:
+    subprocess.run(["node", "tests/test_sentry_browser.js"], cwd=ROOT, check=True, timeout=10)
 
 
 @pytest.fixture
@@ -68,6 +76,67 @@ def test_a_typo_in_a_command_is_not_a_sentry_event(line, message, reported, caps
     out = capsys.readouterr()
     assert message in out.out + out.err
     assert reported == []
+
+
+def test_cwd_accepts_a_pasted_command_and_a_quoted_home_path(tmp_path, monkeypatch, dulus_session) -> None:
+    import dulus
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    target = tmp_path / "my project"
+    target.mkdir()
+    assert dulus.handle_slash('/cwd /cwd "~/my project"', None, {})
+    assert Path.cwd() == target.resolve()
+
+
+def test_one_shot_cwd_keeps_quotes_around_the_argument(tmp_path, monkeypatch, dulus_session) -> None:
+    import analytics
+    import dulus
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "my project").mkdir()
+    monkeypatch.setattr(sys, "argv", ["dulus", "--cmd", 'cwd "my project"'])
+    monkeypatch.setattr(dulus, "_require_dulus_login", lambda args: None)
+    monkeypatch.setattr(cfgmod, "load_config", dict)
+    monkeypatch.setattr(analytics, "_distinct_id", None)
+    monkeypatch.setattr(analytics, "init_telemetry", lambda *a, **kw: None)
+    with pytest.raises(SystemExit) as exit_code:
+        dulus.main()
+    assert exit_code.value.code == 0
+    assert Path.cwd() == (tmp_path / "my project").resolve()
+
+
+@pytest.mark.parametrize("path", [r"C:\Users\Example User\repo", "/cwd/project"])
+def test_cwd_preserves_backslashes_and_path_components(path, monkeypatch, dulus_session) -> None:
+    import dulus
+
+    paths = []
+    monkeypatch.setattr(os, "chdir", paths.append)
+    assert dulus.handle_slash(f"/cwd '{path}'", None, {})
+    assert paths == [path]
+
+
+def test_cwd_shows_a_bad_path_without_reporting_it(tmp_path, monkeypatch, reported, capsys, dulus_session) -> None:
+    import dulus
+
+    monkeypatch.chdir(tmp_path)
+    assert dulus.handle_slash("/cwd missing", None, {})
+    assert Path.cwd() == tmp_path.resolve()
+    assert "missing" in capsys.readouterr().err
+    assert reported == []
+
+
+def test_model_question_mark_lists_models_without_saving(monkeypatch, capsys, dulus_session) -> None:
+    import dulus
+
+    conf = {"model": "deepseek/deepseek-chat"}
+    monkeypatch.setattr(cfgmod, "save_config", lambda _: pytest.fail("saved a help request"))
+    assert dulus.handle_slash("/model ?  ", None, conf)
+    out = capsys.readouterr().out
+    assert "Available models by provider" in out
+    assert "deepseek/deepseek-chat" in out
+    assert conf == {"model": "deepseek/deepseek-chat"}
 
 
 def test_a_crashing_command_still_reaches_sentry(reported, monkeypatch, dulus_session) -> None:
@@ -141,7 +210,7 @@ def test_a_test_run_never_arms_sentry_even_without_the_opt_out(tmp_path, setup) 
 class _ProviderError(Exception):
     """Shaped like openai/anthropic/litellm APIStatusError."""
 
-    def __init__(self, status_code: int) -> None:
+    def __init__(self, status_code: int | str) -> None:
         super().__init__(f"HTTP {status_code}")
         self.status_code = status_code
 
@@ -156,6 +225,43 @@ def _send(exc: BaseException):
                          ids=["ctrl-c", "bad key", "account not allowed"])
 def test_the_users_own_actions_and_setup_never_reach_sentry(exc) -> None:
     assert _send(exc) is None
+
+
+def test_bedrock_unauthorized_can_arrive_as_text() -> None:
+    import dulus
+
+    message = "litellm.AuthenticationError: BedrockException - HTTP 401 Unauthorized"
+    assert _send(RuntimeError(message)) is None
+    assert dulus._sentry_before_send({"message": message}, {}) is None
+    assert _send(_ProviderError("401")) is None
+    assert _send(RuntimeError("Bedrock: HTTPStatusCode=401")) is None
+    assert _send(RuntimeError('Bedrock: {"code": 401}')) is None
+    assert _send(RuntimeError("401 Client Error for https://bedrock-runtime.example")) is None
+    assert _send(RuntimeError("BedrockException - HTTP 500")) is not None
+    assert _send(ValueError("invalid Bedrock response on line 401")) is not None
+    assert _send(ValueError("Bedrock model version 4012")) is not None
+
+
+def test_only_deepseek_ssl_disconnects_are_filtered() -> None:
+    eof = "[SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol"
+    assert _send(ssl.SSLEOFError(f"api.deepseek.com: {eof}")) is None
+    assert _send(ssl.SSLEOFError(f"example.com: {eof}")) is not None
+    assert _send(ssl.SSLError("api.deepseek.com: CERTIFICATE_VERIFY_FAILED")) is not None
+
+
+def test_wrapped_deepseek_disconnect_keeps_the_endpoint_on_the_request() -> None:
+    import dulus
+
+    exc = RuntimeError("Connection error.")
+    exc.request = SimpleNamespace(url=SimpleNamespace(host="api.deepseek.com"))
+    event = {"exception": {"values": [
+        {"type": "SSLEOFError", "value": "EOF occurred in violation of protocol"},
+        {"type": "APIConnectionError", "value": str(exc)},
+    ]}}
+    hint = {"exc_info": (type(exc), exc, None)}
+    assert dulus._sentry_before_send(event, hint) is None
+    exc.request.url.host = "example.com"
+    assert dulus._sentry_before_send(event, hint) is event
 
 
 @pytest.mark.parametrize("exc", [ValueError("a bug"), _ProviderError(400), _ProviderError(404),

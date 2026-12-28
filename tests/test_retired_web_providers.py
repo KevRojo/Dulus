@@ -112,7 +112,7 @@ def test_one_shot_reports_error_for_removed_commands_and_saved_models(args, expe
     from tests import account_server
 
     (tmp_path / "config.json").write_text(json.dumps({
-        "model": "gemini-web/gemini-latest", "telemetry": False,
+        "model": "gemini-web/gemini-latest",
     }), encoding="utf-8")
     env = dict(os.environ, DULUS_CONFIG_DIR=str(tmp_path), DULUS_HOME=str(tmp_path),
                DULUS_API_KEY=account_server.KEY)

@@ -537,6 +537,18 @@ def test_a_garbled_token_reply_after_approval_is_not_a_crash(server):
 
 # ── /login dulus and the welcome wizard ─────────────────────────────────────
 
+def test_unapproved_login_stays_in_the_terminal(server, monkeypatch, capsys) -> None:
+    sentry = pytest.importorskip("sentry_sdk")
+
+    def unexpected(*args, **kwargs) -> None:
+        pytest.fail("an unapproved sign-in was sent to Sentry")
+
+    monkeypatch.setattr(sentry, "capture_exception", unexpected)
+    monkeypatch.setattr(sentry, "capture_message", unexpected)
+    assert dulus.handle_slash("/login dulus --headless", None, {})
+    assert "Sign-in timed out before it was approved." in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("args, mode", [
     ("dulus", "auto"),
     ("dulus --headless", "never"),
