@@ -2470,19 +2470,6 @@ from multi_agent.tools import get_agent_manager as _get_agent_manager  # noqa: F
 import skill.tools as _skill_tools  # noqa: F401
 
 
-# ── MCP tools ─────────────────────────────────────────────────────────────────
-# mcp/tools.py connects to configured MCP servers and registers their tools.
-# Connection happens in a background thread so startup is not blocked.
-import dulus_mcp.tools as _mcp_tools  # noqa: F401
-
-
-# ── Plugin tools ───────────────────────────────────────────────────────────────
-# Registration happens ONCE, at the bottom of this module (see the
-# `register_plugin_tools()` call after the core tools are defined). It used to
-# run here as well, which meant every plugin module was imported and every tool
-# registered twice on each startup.
-
-
 # ── Task tools (TaskCreate, TaskUpdate, TaskGet, TaskList) ─────────────────────
 # task/tools.py registers all four tools into the central registry on import.
 import task.tools as _task_tools  # noqa: F401
@@ -2937,22 +2924,26 @@ register_tool(ToolDef(name="GitStatus", schema=_GIT_STATUS_SCHEMA, func=_git_sta
 register_tool(ToolDef(name="GitLog", schema=_GIT_LOG_SCHEMA, func=_git_log, read_only=True, concurrent_safe=True))
 
 
-# Plugins are loaded once when Dulus starts (not on every reload to avoid overhead)
-try:
-    from plugin.loader import register_plugin_tools
-    # First-launch bootstrap: copy bundled plugins (composio, etc) shipped
-    # inside the wheel into ~/.dulus/plugins/ so they're available out of
-    # the box. Idempotent — only copies what's not already installed.
-    try:
-        from plugin.store import bootstrap_bundled_plugins  # type: ignore[attr-defined]
-        bootstrap_bundled_plugins()
-    except Exception:
-        pass
-    _plugin_count = register_plugin_tools()
-    # Silent registration - plugins are now available as tools
-except Exception:
-    # If plugin system fails, continue with core tools only
-    _plugin_count = 0
+# Importing the built-ins is also part of --help and account recovery.
+# User plugins and MCP servers can execute code, so defer both until sign-in.
+_extensions_lock = threading.RLock()
+_extensions_started = False
+
+
+def initialize_extensions() -> None:
+    """Start configured integrations once, after the caller verifies the account."""
+    global _extensions_started
+    with _extensions_lock:
+        if _extensions_started:
+            return
+        _extensions_started = True
+        from dulus_mcp.tools import start_mcp
+        start_mcp()
+        try:
+            from plugin.loader import register_plugin_tools
+            register_plugin_tools()
+        except Exception:
+            pass  # Core tools remain available if a plugin fails.
 
 
 # ── WebBridge tool schemas (append to TOOL_SCHEMAS so AI sees them) ──────────

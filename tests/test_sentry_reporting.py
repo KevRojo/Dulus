@@ -67,7 +67,7 @@ def test_report_false_still_shows_and_records_the_error(reported, capsys) -> Non
     ("/checkpoint nope", "Unknown subcommand: nope"),
 ])
 def test_a_typo_in_a_command_is_not_a_sentry_event(line, message, reported, capsys,
-                                                   monkeypatch) -> None:
+                                                   monkeypatch, dulus_session) -> None:
     dulus = pytest.importorskip("dulus")
     monkeypatch.setattr(cfgmod, "save_config", lambda c: None)
     conf = dict(cfgmod.DEFAULTS, _session_id="test")
@@ -78,7 +78,7 @@ def test_a_typo_in_a_command_is_not_a_sentry_event(line, message, reported, caps
     assert reported == []
 
 
-def test_cwd_accepts_a_pasted_command_and_a_quoted_home_path(tmp_path, monkeypatch) -> None:
+def test_cwd_accepts_a_pasted_command_and_a_quoted_home_path(tmp_path, monkeypatch, dulus_session) -> None:
     import dulus
 
     monkeypatch.chdir(tmp_path)
@@ -90,7 +90,7 @@ def test_cwd_accepts_a_pasted_command_and_a_quoted_home_path(tmp_path, monkeypat
     assert Path.cwd() == target.resolve()
 
 
-def test_one_shot_cwd_keeps_quotes_around_the_argument(tmp_path, monkeypatch) -> None:
+def test_one_shot_cwd_keeps_quotes_around_the_argument(tmp_path, monkeypatch, dulus_session) -> None:
     import analytics
     import dulus
 
@@ -108,7 +108,7 @@ def test_one_shot_cwd_keeps_quotes_around_the_argument(tmp_path, monkeypatch) ->
 
 
 @pytest.mark.parametrize("path", [r"C:\Users\Example User\repo", "/cwd/project"])
-def test_cwd_preserves_backslashes_and_path_components(path, monkeypatch) -> None:
+def test_cwd_preserves_backslashes_and_path_components(path, monkeypatch, dulus_session) -> None:
     import dulus
 
     paths = []
@@ -117,7 +117,7 @@ def test_cwd_preserves_backslashes_and_path_components(path, monkeypatch) -> Non
     assert paths == [path]
 
 
-def test_cwd_shows_a_bad_path_without_reporting_it(tmp_path, monkeypatch, reported, capsys) -> None:
+def test_cwd_shows_a_bad_path_without_reporting_it(tmp_path, monkeypatch, reported, capsys, dulus_session) -> None:
     import dulus
 
     monkeypatch.chdir(tmp_path)
@@ -127,7 +127,7 @@ def test_cwd_shows_a_bad_path_without_reporting_it(tmp_path, monkeypatch, report
     assert reported == []
 
 
-def test_model_question_mark_lists_models_without_saving(monkeypatch, capsys) -> None:
+def test_model_question_mark_lists_models_without_saving(monkeypatch, capsys, dulus_session) -> None:
     import dulus
 
     conf = {"model": "deepseek/deepseek-chat"}
@@ -139,7 +139,7 @@ def test_model_question_mark_lists_models_without_saving(monkeypatch, capsys) ->
     assert conf == {"model": "deepseek/deepseek-chat"}
 
 
-def test_a_crashing_command_still_reaches_sentry(reported, monkeypatch) -> None:
+def test_a_crashing_command_still_reaches_sentry(reported, monkeypatch, dulus_session) -> None:
     dulus = pytest.importorskip("dulus")
 
     def broken(args, state, config):

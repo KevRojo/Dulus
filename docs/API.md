@@ -17,6 +17,13 @@
 
 ## Agent API (Python)
 
+Before using the runtime, sign in from a terminal with `dulus -c "login dulus"`
+or supply a Dulus account key in `DULUS_API_KEY`. The agent, providers and tools
+require online account verification even with a local model. A process reuses a
+successful check for up to five minutes. Background workers never prompt for a
+login. If verification fails, `agent.run()` reports the reason in `state.last_error`
+and leaves the new message out of the conversation.
+
 The core agent loop is exposed as a Python generator.
 
 ### `agent.run()`
@@ -110,6 +117,9 @@ The `messages` list uses the neutral format:
 ## WebChat Server
 
 The WebChat server provides a REST API + SSE streaming endpoint.
+The server needs its own verified Dulus account in addition to any WebChat
+access token used by clients. Protected requests return HTTP 403 if the
+server can no longer verify its account.
 
 ### Endpoints
 

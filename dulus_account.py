@@ -25,6 +25,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import secrets
 import shlex
 import shutil
@@ -35,7 +36,9 @@ import time
 from typing import Any, Callable, NoReturn, TextIO
 
 
-DULUS_API_BASE = os.environ.get("DULUS_API_BASE", "https://control.dulus.ai").rstrip("/")
+# Account credentials and decisions belong to this origin, independent of the
+# user's choice of inference provider, proxy or project configuration.
+DULUS_API_BASE = "https://control.dulus.ai"
 DULUS_OAUTH_CLIENT_ID = "dulus-cli"
 DULUS_OAUTH_SCOPE = "inference balance:read"
 _REDIRECT_PATH = "/callback"
@@ -53,6 +56,10 @@ _AUTH0_SCOPES = "openid profile email"
 # while it is in flight.
 _EXPIRY_BUFFER_SECONDS = 60
 API_KEY_PREFIX = "dulus_sk_"  # what `/login dulus key` mints
+_BALANCE_URL = f"{DULUS_API_BASE}/v1/fu" + "el"
+_CHECK_INTERVAL = 300  # seconds, measured on the monotonic clock
+_session_lock = threading.RLock()
+_confirmation: tuple[int, bytes, float] | None = None
 
 # Terminal browsers. Started from here they would take over the very terminal
 # that is showing the sign-in link.
@@ -196,37 +203,79 @@ def _seconds(value: Any, default: int) -> int:
 
 def _store_path() -> pathlib.Path:
     home = pathlib.Path(os.environ.get("DULUS_HOME") or (pathlib.Path.home() / ".dulus"))
-    home.mkdir(parents=True, exist_ok=True)
     return home / "account.json"
 
 
 def load_store() -> dict:
-    path = _store_path()
-    if not path.exists():
-        return {}
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+        data = json.loads(_store_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, RecursionError):
         return {}
 
 
 def save_store(data: dict) -> None:
-    path = _store_path()
-    try:
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        # These are live credentials; on a shared machine the default mode
-        # would leave them readable by every other account.
-        if os.name != "nt":
-            os.chmod(path, 0o600)
-    except Exception:
-        pass
+    """Publish the entire session at once, owner-only from the first byte."""
+    from config import atomic_write_text
+
+    global _confirmation
+    with _session_lock:
+        _confirmation = None
+        atomic_write_text(_store_path(), json.dumps(data, indent=2, ensure_ascii=False))
 
 
 def clear_store() -> None:
-    try:
+    global _confirmation
+    with _session_lock:
+        _confirmation = None
         _store_path().unlink(missing_ok=True)
-    except Exception:
-        pass
+
+
+def _credential(value: Any) -> str:
+    """Opaque tokens must be non-empty and safe to send in a header."""
+    if isinstance(value, str) and re.fullmatch(r"[!-~]+", value):
+        return value
+    return ""
+
+
+def _account_key(value: str) -> bool:
+    """Reject malformed or unrelated secrets locally before contacting Dulus."""
+    return re.fullmatch(rf"{API_KEY_PREFIX}[A-Za-z0-9._~+/-]{{16,}}=*", value) is not None
+
+
+def _explicit_key() -> str:
+    return os.environ.get("DULUS_API_KEY", "").strip()
+
+
+def _current_lease(store: dict) -> str:
+    """Honor a known expiry. The account service decides for opaque timestamps."""
+    expires = store.get("lease_expires_at")
+    if expires is not None:
+        try:
+            deadline = float(expires)
+            if not math.isfinite(deadline) or time.time() >= deadline:
+                return ""
+        except (TypeError, ValueError, OverflowError):
+            pass
+    return _credential(store.get("lease_token"))
+
+
+def _session_id(token: str, lease: str = "") -> bytes:
+    """Identify the exact credentials without retaining another copy of them."""
+    return hashlib.sha256(f"session\0{token}\0{lease}".encode()).digest()
+
+
+def _confirm(identity: bytes) -> None:
+    global _confirmation
+    _confirmation = os.getpid(), identity, time.monotonic()
+
+
+def _confirmed(identity: bytes) -> bool:
+    if _confirmation is None:
+        return False
+    pid, checked, when = _confirmation
+    return (pid == os.getpid() and checked == identity
+            and 0 <= time.monotonic() - when < _CHECK_INTERVAL)
 
 
 def _pkce_pair() -> tuple[str, str]:
@@ -246,15 +295,25 @@ def _token_expired(store: dict) -> bool:
     return not math.isfinite(expires_at) or time.time() >= expires_at
 
 
-def _persist_tokens(payload: dict) -> dict:
+def _persist_tokens(payload: dict, *, lease: str = "", lease_expires_at: Any = None) -> dict:
+    """Store credentials. Writing to disk alone never authorizes a session."""
+    token = _credential(payload.get("access_token"))
+    if ("error" in payload or not token
+            or str(payload.get("token_type", "Bearer")).lower() != "bearer"):
+        raise ValueError("Invalid Dulus access token")
+    now = time.time()
     store = {
-        "access_token": payload.get("access_token", ""),
-        "refresh_token": payload.get("refresh_token", ""),
-        "token_type": payload.get("token_type", "Bearer"),
+        "access_token": token,
+        "refresh_token": _credential(payload.get("refresh_token")),
+        "token_type": "Bearer",
         "scope": payload.get("scope", ""),
-        "obtained_at": time.time(),
-        "expires_at": time.time() + int(payload.get("expires_in", 3600)) - _EXPIRY_BUFFER_SECONDS,
+        "obtained_at": now,
+        "expires_at": now + int(payload.get("expires_in", 3600)) - _EXPIRY_BUFFER_SECONDS,
     }
+    if _token_expired(store):
+        raise ValueError("Expired Dulus access token")
+    if lease:
+        store.update(lease_token=lease, lease_expires_at=lease_expires_at)
     save_store(store)
     return store
 
@@ -269,6 +328,7 @@ def _renew(refresh_token: str, timeout: float = 30) -> tuple[str, dict | None]:
     """
     import requests
 
+    previous = load_store()
     try:
         response = requests.post(
             f"{DULUS_API_BASE}/v1/oauth/token",
@@ -278,6 +338,7 @@ def _renew(refresh_token: str, timeout: float = 30) -> tuple[str, dict | None]:
                 "refresh_token": refresh_token,
             },
             timeout=timeout,
+            allow_redirects=False,
         )
     except Exception:
         return "unreachable", None
@@ -285,18 +346,25 @@ def _renew(refresh_token: str, timeout: float = 30) -> tuple[str, dict | None]:
         return "refused", None
     if response.status_code != 200:
         return "unreachable", None
-    try:
-        payload = dict(response.json())
-    except Exception:
-        return "unreachable", None
-    if not payload.get("access_token"):
-        return "unreachable", None
+    payload = _json_body(response)
     if not payload.get("refresh_token"):
         # RFC 6749 §6: no new refresh token issued means the old one stays valid.
         payload["refresh_token"] = refresh_token
     try:
-        return "ok", _persist_tokens(payload)
-    except Exception:
+        with _session_lock:
+            # Another client may have signed out or switched accounts while
+            # the request was in flight. Never reinstate the old session.
+            if load_store() != previous:
+                return "refused", None
+            if previous.get("refresh_token") != refresh_token:
+                previous = {}
+            store = _persist_tokens(
+                payload, lease=_current_lease(previous),
+                lease_expires_at=previous.get("lease_expires_at"),
+            )
+            _confirm(_session_id(store["access_token"], _current_lease(store)))
+            return "ok", store
+    except (OSError, TypeError, ValueError, OverflowError):
         return "unreachable", None
 
 
@@ -330,12 +398,14 @@ def _poll_device_flow(device_code: str) -> tuple[str, str]:
             },
             headers={"Content-Type": "application/x-www-form-urlencoded"},
             timeout=30,
+            allow_redirects=False,
         )
     except Exception as exc:  # noqa: BLE001 - offline for a moment: ask again
         return "retry", type(exc).__name__
     body = _json_body(reply)
-    if reply.status_code == 200 and body.get("access_token"):
-        return "token", str(body["access_token"])
+    token = _credential(body.get("access_token"))
+    if reply.status_code == 200 and "error" not in body and token:
+        return "token", token
     error = str(body.get("error") or "")
     if error == "authorization_pending":
         return "pending", ""
@@ -373,7 +443,7 @@ def _ask_dulus(notify: Callable[[str], Any], send: Callable[..., Any], url: str,
         if attempt:
             time.sleep(2 * attempt)
         try:
-            reply = send(url, timeout=30, **kwargs)
+            reply = send(url, timeout=30, allow_redirects=False, **kwargs)
         except Exception as exc:  # noqa: BLE001 - no network for a moment: try again
             problem = type(exc).__name__
             continue
@@ -404,10 +474,9 @@ def sign_in(
     try:
         token = _device_flow(notify, browser, out, explain)
     except _Unreachable:
-        # A filtered network (mainland China, a locked-down office) can still
-        # run on an account: a key minted wherever Dulus answers works here.
-        explain("[dulus] Or sign in on any machine that can reach Dulus, mint a key there with "
-                "`/login dulus key`, and set DULUS_API_KEY to it on this one.")
+        explain("[dulus] If only the browser sign-in is blocked, mint a key on another "
+                "machine with `/login dulus key` and set DULUS_API_KEY here. "
+                "Key verification still needs a connection to Dulus.")
         return "unreachable", None
     return ("ok", token) if token else ("refused", None)
 
@@ -458,6 +527,7 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
 
     # ── 1. Auth0 device code ────────────────────────────────────────────
     start: dict = {}
+    start_status = 0
     problem = ""
     for attempt in range(3):
         if attempt:
@@ -470,11 +540,13 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
                 data={"client_id": _AUTH0_CLIENT_ID, "scope": _AUTH0_SCOPES},
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
                 timeout=15,
+                allow_redirects=False,
             )
         except Exception as exc:  # noqa: BLE001 - no network yet: try again
             problem = type(exc).__name__
             continue
         start = _json_body(reply)
+        start_status = reply.status_code
         problem = f"HTTP {reply.status_code}"
         if not _transient(reply.status_code):
             break
@@ -483,7 +555,7 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
     user_code = str(start.get("user_code") or "")
     short_link = str(start.get("verification_uri") or "")
     link = str(start.get("verification_uri_complete") or short_link)
-    if not (device_code and user_code and link):
+    if start_status != 200 or "error" in start or not (device_code and user_code and link):
         refusal = start.get("error_description") or start.get("error")
         if not refusal:
             _unreachable(explain, f"Couldn't get a sign-in code from the login server ({problem}).",
@@ -572,8 +644,8 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
         notify(f"[dulus] Account lookup failed ({ent.status_code}).")
         return None
     ent_data = _json_body(ent)
-    lease = ent_data.get("leaseToken")
-    if not lease:
+    lease = _credential(ent_data.get("leaseToken"))
+    if not lease or "error" in ent_data:
         notify("[dulus] This account has no active Dulus plan — sign up at dulus.ai first.")
         return None
 
@@ -596,11 +668,12 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
         headers={"X-Dulus-Lease": lease},
     )
     if authz.status_code != 200:
-        notify(f"[dulus] Authorization rejected ({authz.status_code}): {authz.text[:200]}")
+        notify(f"[dulus] Authorization rejected ({authz.status_code}).")
         return None
-    code = _json_body(authz).get("code")
-    if not code:
-        notify("[dulus] Server returned no authorization code.")
+    authorization = _json_body(authz)
+    code = _credential(authorization.get("code"))
+    if not code or "error" in authorization or authorization.get("state", state) != state:
+        notify("[dulus] Invalid authorization response.")
         return None
 
     # ── 4. Code exchange ────────────────────────────────────────────────
@@ -617,17 +690,22 @@ def _device_flow(notify: Callable[[str], Any], browser: str, out: TextIO | None,
         },
     )
     payload = _json_body(response)
-    if response.status_code != 200 or not payload.get("access_token"):
+    if response.status_code != 200 or not _credential(payload.get("access_token")):
         notify(f"[dulus] Token exchange rejected ({response.status_code}).")
         return None
 
-    store = _persist_tokens(payload)
-    # Keep the account lease too: balance/usage endpoints authenticate with
-    # X-Dulus-Lease, not with the OAuth token, so without this the toolbar
-    # balance has nothing to present.
-    store["lease_token"] = lease
-    store["lease_expires_at"] = ent_data.get("leaseExpiresAt")
-    save_store(store)
+    try:
+        with _session_lock:
+            store = _persist_tokens(
+                payload, lease=lease, lease_expires_at=ent_data.get("leaseExpiresAt"),
+            )
+            _confirm(_session_id(store["access_token"], _current_lease(store)))
+    except (ValueError, TypeError, OverflowError):
+        notify("[dulus] Invalid token exchange response.")
+        return None
+    except OSError:
+        notify("[dulus] Could not save your sign-in. Check the account directory permissions.")
+        return None
     notify("[dulus] Signed in.")
     return store.get("access_token") or None
 
@@ -639,50 +717,94 @@ def access_token(notify: Callable[[str], Any] = print) -> str:
     OAuth token, refreshed if expired. Returns "" when the user is not signed
     in, leaving it to the caller to decide whether to prompt.
     """
-    explicit = (os.environ.get("DULUS_API_KEY") or "").strip()
+    explicit = _explicit_key()
     if explicit:
-        return explicit
+        return explicit if _account_key(explicit) else ""
 
-    store = load_store()
-    token = store.get("access_token")
-    if not token:
-        return ""
-    if not _token_expired(store):
-        return token
-    if store.get("refresh_token"):
-        refreshed = refresh(store["refresh_token"])
-        if refreshed and refreshed.get("access_token"):
-            return refreshed["access_token"]
+    with _session_lock:
+        store = load_store()
+        token = _credential(store.get("access_token"))
+        if not token:
+            return ""
+        if not _token_expired(store):
+            return token
+        if refresh_token := _credential(store.get("refresh_token")):
+            refreshed = refresh(refresh_token)
+            if refreshed and refreshed.get("access_token"):
+                return refreshed["access_token"]
     return ""
 
 
+def _read_balance(headers: dict) -> tuple[str, int | None]:
+    """Read the authenticated account resource. Zero credits is a valid account."""
+    import requests
+
+    try:
+        reply = requests.get(_BALANCE_URL, headers=headers, timeout=5, allow_redirects=False)
+    except Exception:
+        return "offline", None
+    if reply.status_code in (401, 403):
+        return "refused", None
+    if reply.status_code == 200:
+        body = _json_body(reply)
+        units = body.get("availableUnits")
+        if "error" not in body:
+            if type(units) is int:
+                return "active", units
+            if isinstance(units, str) and re.fullmatch(r"-?[0-9]{1,30}", units):
+                return "active", int(units)
+    return "offline", None
+
+
 def session_status(renew: bool = True) -> str:
-    """Is this machine signed in to a Dulus account? Never prompts.
+    """Check the selected account without prompting or running a model.
 
-    ``"active"``      a live session, or a ``dulus_sk_*`` key in DULUS_API_KEY
-    ``"offline"``     a stored session needs renewal and Dulus couldn't be reached
-    ``"invalid_key"`` DULUS_API_KEY is set but isn't a Dulus key
-    ``"none"``        never signed in, signed out, or Dulus refused the renewal
-
-    With ``renew`` it talks to Dulus only when the access token has expired —
-    the same renewal :func:`access_token` runs on first use anyway. Without it
-    (background children, scripts) an expired session must be renewed in a
-    terminal or replaced with an account key. Parallel workers never race
-    to rotate the same refresh token at startup.
+    A successful grant or authenticated read is reusable briefly in its own
+    process. Re-read the selected credentials on every call, including in
+    long-lived servers. Only an interactive owner may rotate a refresh token.
     """
-    explicit = (os.environ.get("DULUS_API_KEY") or "").strip()
-    if explicit:
-        looks_right = explicit.startswith(API_KEY_PREFIX) and len(explicit) >= len(API_KEY_PREFIX) + 16
-        return "active" if looks_right else "invalid_key"
+    global _confirmation
+    with _session_lock:
+        explicit = _explicit_key()
+        if explicit:
+            if not _account_key(explicit):
+                _confirmation = None
+                return "invalid_key"
+            identity = hashlib.sha256(f"key\0{explicit}".encode()).digest()
+            if _confirmed(identity):
+                return "active"
+            _confirmation = None
+            status, _ = _read_balance({"Authorization": f"Bearer {explicit}"})
+            if status == "active":
+                if _explicit_key() != explicit:
+                    return "invalid_key"
+                _confirm(identity)
+            return "invalid_key" if status == "refused" else status
 
-    store = load_store()
-    if store.get("access_token") and not _token_expired(store):
-        return "active"
-    refresh_token = store.get("refresh_token")
-    if not refresh_token or not renew:
-        return "none"
-    state, _ = _renew(refresh_token, timeout=10)
-    return {"ok": "active", "refused": "none"}.get(state, "offline")
+        store = load_store()
+        token = _credential(store.get("access_token"))
+        lease = _current_lease(store)
+        current = bool(token) and not _token_expired(store)
+        identity = _session_id(token, lease)
+        if current and _confirmed(identity):
+            return "active"
+        _confirmation = None
+        if current and lease:
+            status, _ = _read_balance({"X-Dulus-Lease": lease})
+            if status == "active":
+                # Verification can take several seconds. A concurrent sign-out,
+                # account switch or expiry takes precedence over a late reply.
+                if (_explicit_key() or load_store() != store or _token_expired(store)
+                        or _current_lease(store) != lease):
+                    return "none"
+                _confirm(identity)
+            return "none" if status == "refused" else status
+
+        refresh_token = _credential(store.get("refresh_token"))
+        if not renew or not refresh_token:
+            return "none"
+        state, _ = _renew(refresh_token, timeout=10)
+        return {"ok": "active", "refused": "none"}.get(state, "offline")
 
 
 def auth_headers(notify: Callable[[str], Any] = print) -> dict:
@@ -698,32 +820,8 @@ def balance_units(notify: Callable[[str], Any] = print) -> int | None:
     because the balance endpoint is slow. Vocabulary stays neutral on
     purpose — this is the public client; callers format the label.
     """
-    store = load_store()
-    lease = str(store.get("lease_token") or "")
-    if lease:
-        # The balance endpoint authenticates with the account lease, not the
-        # OAuth token ("invalid or expired Dulus lease" otherwise).
-        exp = store.get("lease_expires_at")
-        try:
-            if exp and time.time() >= float(exp):
-                lease = ""
-        except (TypeError, ValueError):
-            pass  # unknown format: present it and let a 401 decide
-    if lease:
-        headers = {"X-Dulus-Lease": lease}
-    else:
-        headers = auth_headers(notify)
-    if not headers:
-        return None
-    import requests
-
-    try:
-        resp = requests.get(f"{DULUS_API_BASE}/v1/fu" + "el", headers=headers, timeout=5)
-        if resp.status_code != 200:
-            return None
-        return int((resp.json() or {}).get("availableUnits") or 0)
-    except Exception:
-        return None
+    headers = lease_headers(notify)
+    return _read_balance(headers)[1] if headers else None
 
 
 def account_balance(notify: Callable[[str], Any] = print) -> str | None:
@@ -743,8 +841,11 @@ def create_api_key(name: str = "cli", notify: Callable[[str], Any] = print) -> d
     """
     import requests
 
+    if _explicit_key():
+        notify("[dulus] Unset DULUS_API_KEY and sign in with /login dulus to create a key.")
+        return None
     headers = auth_headers(notify)
-    if not headers:
+    if not headers or headers["Authorization"].startswith(f"Bearer {API_KEY_PREFIX}"):
         notify("[dulus] Sign in first: /login dulus")
         return None
     try:
@@ -753,9 +854,10 @@ def create_api_key(name: str = "cli", notify: Callable[[str], Any] = print) -> d
             json={"name": name},
             headers=headers,
             timeout=30,
+            allow_redirects=False,
         )
-    except Exception as exc:
-        notify(f"[dulus] Could not reach the Dulus API: {exc}")
+    except Exception:
+        notify("[dulus] Could not reach the Dulus API.")
         return None
 
     if response.status_code == 409:
@@ -774,17 +876,12 @@ def create_api_key(name: str = "cli", notify: Callable[[str], Any] = print) -> d
 def lease_headers(notify: Callable[[str], Any] = print) -> dict:
     """Headers for metered endpoints (deposit-address, balance).
 
-    Prefer the account lease (`X-Dulus-Lease`); fall back to Bearer OAuth.
+    An explicit key takes precedence. For interactive accounts use the lease
+    before falling back to the OAuth token.
     """
-    store = load_store()
-    lease = str(store.get("lease_token") or "")
-    if lease:
-        exp = store.get("lease_expires_at")
-        try:
-            if exp and time.time() >= float(exp):
-                lease = ""
-        except (TypeError, ValueError):
-            pass
+    if _explicit_key():
+        return auth_headers(notify)
+    lease = _current_lease(load_store())
     if lease:
         return {"X-Dulus-Lease": lease}
     return auth_headers(notify)
@@ -808,12 +905,13 @@ def deposit_address(notify: Callable[[str], Any] = print) -> dict | None:
             f"{DULUS_API_BASE}{_path}",
             headers=headers,
             timeout=20,
+            allow_redirects=False,
         )
-    except Exception as exc:
-        notify(f"[dulus] Could not reach deposit-address: {exc}")
+    except Exception:
+        notify("[dulus] Could not reach deposit-address.")
         return None
     if resp.status_code != 200:
-        notify(f"[dulus] deposit-address failed ({resp.status_code}): {(resp.text or '')[:200]}")
+        notify(f"[dulus] deposit-address failed ({resp.status_code}).")
         return None
     data = resp.json() or {}
     if not data.get("address"):

@@ -213,7 +213,7 @@ class TestReplVoiceIntegration:
         import dulus
         assert callable(dulus.COMMANDS["voice"])
 
-    def test_handle_slash_voice_sentinel(self):
+    def test_handle_slash_voice_sentinel(self, dulus_session):
         """handle_slash('/voice ...') propagates __voice__ sentinel from cmd_voice."""
         import dulus
 

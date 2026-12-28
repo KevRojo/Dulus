@@ -20,6 +20,8 @@ from providers import AssistantTurn
 openai = pytest.importorskip("openai")
 requests = pytest.importorskip("requests")
 
+pytestmark = pytest.mark.usefixtures("dulus_session")
+
 MSGS = [{"role": "user", "content": "list the files"}]
 
 # One (index, id, name, arguments) tuple per streamed delta.

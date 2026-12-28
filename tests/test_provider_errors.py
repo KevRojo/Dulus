@@ -88,7 +88,7 @@ def test_nvidia_mid_stream_quota_falls_back_to_error_turn():
     assert last.error is True
 
 
-def test_stream_entry_point_survives_quota_error():
+def test_stream_entry_point_survives_quota_error(dulus_session):
     # Through stream() + _ProviderRetry: must not retry forever nor raise.
     with mock.patch.object(openai, "OpenAI", _FakeClient):
         events = list(providers.stream(

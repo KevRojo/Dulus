@@ -63,7 +63,6 @@ import tools as _tools_init
 import memory.tools as _mem_tools_init
 import multi_agent.tools as _ma_tools_init
 import skill.tools as _sk_tools_init
-import dulus_mcp.tools as _mcp_tools_init
 import task.tools as _task_tools_init
 
 try:
@@ -71,15 +70,9 @@ try:
 except Exception:
     pass
 
-try:
-    from plugin.loader import register_plugin_tools
-    register_plugin_tools()
-except Exception:
-    pass
-
 # ── shared state for standalone mode ───────────────────────────────────────
 HISTORY_LOCK = threading.Lock()
-CONFIG = load_config()
+CONFIG: dict = {}
 STATE = AgentState()
 _PENDING_PERMISSIONS: dict[str, tuple[PermissionRequest, threading.Event]] = {}
 
@@ -145,9 +138,19 @@ def _run_agent_standalone(user_message: str) -> Generator:
 
 
 def create_app() -> Flask:
-    from login_gate import require_login
+    from login_gate import account_error, require_login
     require_login()
+    _tools_init.initialize_extensions()
+    if not CONFIG:
+        CONFIG.update(load_config())
     app = Flask(__name__)
+
+    @app.before_request
+    def _check_account():
+        if request.method != "OPTIONS" and request.path != "/":
+            if problem := account_error():
+                return jsonify(error=problem), 403
+        return None
 
     PAGE = """<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Dulus WebChat</title>
@@ -455,9 +458,9 @@ def main():
     ap.add_argument("--model", default="", help="Override model from config.json")
     ap.add_argument("--open", action="store_true", help="open browser on start")
     args = ap.parse_args()
+    app = create_app()
     if args.model:
         CONFIG["model"] = args.model
-    app = create_app()
     if args.open:
         threading.Timer(1.0, lambda: webbrowser.open(f"http://{args.host}:{args.port}/")).start()
     print(f"[webchat] model={CONFIG.get('model')} -> http://{args.host}:{args.port}/")

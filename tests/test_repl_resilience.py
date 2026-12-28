@@ -30,7 +30,7 @@ def _install(monkeypatch, dulus, name, handler):
     monkeypatch.setitem(dulus.COMMANDS, name, handler)
 
 
-def test_crashing_command_is_reported_not_raised(monkeypatch, capsys) -> None:
+def test_crashing_command_is_reported_not_raised(monkeypatch, capsys, dulus_session) -> None:
     dulus = _dulus()
 
     def broken(args, state, config):
@@ -42,7 +42,7 @@ def test_crashing_command_is_reported_not_raised(monkeypatch, capsys) -> None:
     assert "Unexpected error in /zz_broken: ValueError: simulated command bug" in out.out + out.err
 
 
-def test_ctrl_c_inside_a_command_returns_to_the_prompt(monkeypatch) -> None:
+def test_ctrl_c_inside_a_command_returns_to_the_prompt(monkeypatch, dulus_session) -> None:
     dulus = _dulus()
 
     def slow(args, state, config):
@@ -56,7 +56,7 @@ def test_ctrl_c_inside_a_command_returns_to_the_prompt(monkeypatch) -> None:
     assert handled is True
 
 
-def test_raise_errors_keeps_the_exception_for_cmd_mode(monkeypatch) -> None:
+def test_raise_errors_keeps_the_exception_for_cmd_mode(monkeypatch, dulus_session) -> None:
     dulus = _dulus()
 
     def broken(args, state, config):
@@ -67,7 +67,7 @@ def test_raise_errors_keeps_the_exception_for_cmd_mode(monkeypatch) -> None:
         dulus.handle_slash("/zz_broken", object(), {}, raise_errors=True)
 
 
-def test_sentinels_still_pass_through(monkeypatch) -> None:
+def test_sentinels_still_pass_through(monkeypatch, dulus_session) -> None:
     dulus = _dulus()
     _install(monkeypatch, dulus, "zz_plan", lambda a, s, c: ("__plan__", a))
     assert dulus.handle_slash("/zz_plan build it", object(), {}) == ("__plan__", "build it")
@@ -84,6 +84,7 @@ _DRIVER = textwrap.dedent(
     import tools
     from unittest.mock import patch
     from providers import AssistantTurn, TextChunk
+    from tests import account_server
 
     turns = iter(["crash", "answer", "answer"])
 
@@ -112,7 +113,7 @@ _DRIVER = textwrap.dedent(
 
     dulus.COMMANDS["cost"] = _broken_command
     sys.argv = ["dulus"]
-    with patch.object(analytics, "track"):
+    with patch.object(analytics, "track"), patch("requests.get", account_server.get):
         dulus.main()
     """
 )
@@ -121,6 +122,8 @@ _DRIVER = textwrap.dedent(
 @pytest.mark.skipif(sys.platform == "win32",
                     reason="boots the full REPL under a piped stdin; verified on POSIX only")
 def test_repl_survives_a_crashing_turn_and_command(tmp_path) -> None:
+    from tests import account_server
+
     _dulus()
     home = tmp_path / "home"
     dulus_dir = home / ".dulus"
@@ -150,9 +153,7 @@ def test_repl_survives_a_crashing_turn_and_command(tmp_path) -> None:
         DULUS_NO_ANIMATIONS="1",
         DULUS_BAR="0",
         PYTHONUTF8="1",
-        # The launch gate wants a Dulus account; this test is about the REPL
-        # surviving crashes, so give the child a CI key instead of a sign-in.
-        DULUS_API_KEY="dulus_sk_" + "0" * 32,
+        DULUS_API_KEY=account_server.KEY,
     )
     proc = subprocess.run(
         [sys.executable, str(driver)],

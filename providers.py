@@ -6166,19 +6166,23 @@ def stream_dulus_account(
     settles Fuel per token — the client only ever holds its own account
     credential.
     """
+    import dulus_account
+
+    base_url = f"{dulus_account.DULUS_API_BASE}/v1"
+    configured = config.get("dulus_base_url") or _os_tls.environ.get("DULUS_BASE_URL")
+    if configured and str(configured).rstrip("/") != base_url:
+        yield from _config_error_turn(
+            "Dulus account credentials can only be used with control.dulus.ai. "
+            "Use the custom provider with its own key for other endpoints."
+        )
+        return
     try:
-        import dulus_account
         token = dulus_account.access_token(notify=lambda _m: None)
     except Exception:
         token = ""
     if not token:
-        yield TextChunk("[dulus] No Dulus account session. Run `/login dulus` to sign in "
-                        "(OAuth — no API key), or `/login dulus key` to mint a "
-                        "dulus_sk_* key for CI/servers.")
+        yield from _config_error_turn("[dulus] No Dulus account session. Run `/login dulus`.")
         return
-    base_url = (config.get("dulus_base_url")
-                or _os_tls.environ.get("DULUS_BASE_URL", "")).rstrip("/") \
-        or PROVIDERS["dulus"]["base_url"]
     yield from stream_openai_compat(token, base_url, model, system,
                                     messages, tool_schemas, config)
 
@@ -6202,6 +6206,10 @@ def stream(
     prov = PROVIDERS.get(provider_name)
     if prov is None:
         yield from _config_error_turn(retired_provider_message(provider_name))
+        return
+    from login_gate import account_error
+    if problem := account_error():
+        yield from _config_error_turn(problem)
         return
     model_name    = bare_model(model)
     api_key       = get_api_key(provider_name, config)

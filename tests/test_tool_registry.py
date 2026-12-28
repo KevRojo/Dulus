@@ -95,7 +95,7 @@ def test_get_tool_schemas():
 # execute_tool
 # ------------------------------------------------------------------
 
-def test_execute_tool():
+def test_execute_tool(dulus_session):
     register_tool(_make_echo_tool())
     result = execute_tool("echo", {"text": "hello"}, config={})
     assert result == "hello"
@@ -110,7 +110,7 @@ def test_execute_unknown_tool():
 # output truncation
 # ------------------------------------------------------------------
 
-def test_output_truncation():
+def test_output_truncation(dulus_session):
     def big_func(params: dict, config: dict) -> str:
         return "x" * 100
 
@@ -137,7 +137,7 @@ def test_output_truncation():
     assert result.endswith("x" * 6)
 
 
-def test_no_truncation_when_within_limit():
+def test_no_truncation_when_within_limit(dulus_session):
     register_tool(_make_echo_tool())
     result = execute_tool("echo", {"text": "short"}, config={})
     assert result == "short"
@@ -147,7 +147,7 @@ def test_no_truncation_when_within_limit():
 # duplicate register overwrites
 # ------------------------------------------------------------------
 
-def test_duplicate_register_overwrites():
+def test_duplicate_register_overwrites(dulus_session):
     register_tool(_make_echo_tool("dup"))
 
     def new_func(params: dict, config: dict) -> str:

@@ -174,6 +174,18 @@ def run(
         cancel_check: callable returning True to abort the loop early
     """
     from common import sanitize_text
+    from login_gate import account_error
+
+    # Embedders and long-running daemons can start a turn independently of
+    # the CLI. Reject before consuming attachments or modifying the history.
+    if problem := account_error():
+        state.last_error = problem
+        state.last_reply = None
+        yield TextChunk(problem)
+        return
+
+    _tools_init.initialize_extensions()
+
     # Append user turn in neutral format (sanitize to kill Windows surrogates)
     user_msg: dict[str, Any] = {"role": "user", "content": sanitize_text(user_message)}
     # Attach pending image from /image command if present

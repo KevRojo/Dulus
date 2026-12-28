@@ -223,6 +223,10 @@ def execute_tool(
     if tool is None:
         return f"Error: tool '{name}' not found."
 
+    from login_gate import account_error
+    if problem := account_error():
+        return f"Error: {problem}"
+
     import io
 
     f_stdout = io.StringIO()

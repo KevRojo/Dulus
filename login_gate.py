@@ -9,6 +9,37 @@ from typing import Callable, NoReturn, TextIO
 
 from common import clr
 
+# A background process may verify, but may not rotate the terminal's refresh
+# token. Only the foreground process that established the session may do so.
+_renewal_owner: int | None = None
+
+
+def _check_account(renew: bool) -> tuple[str, str]:
+    """Return the status and a safe, actionable message for each caller."""
+    try:
+        import dulus_account
+        status = dulus_account.session_status(renew=renew)
+    except Exception as exc:
+        return "error", (f"Couldn't check your Dulus sign-in ({type(exc).__name__}). "
+                         'Run `dulus -c "login dulus"` in a terminal and try again.')
+    if status == "active":
+        return status, ""
+    if status == "offline":
+        return status, ("Couldn't verify your Dulus account. Check your connection to "
+                        "control.dulus.ai or HTTPS_PROXY and try again.")
+    if status == "invalid_key":
+        return status, ("DULUS_API_KEY isn't a valid Dulus account key. Replace it with one "
+                        "minted by `/login dulus key`, or unset it to sign in.")
+    return status, ('Dulus needs a free Dulus account. Sign in with `dulus -c "login dulus"` '
+                    "in a terminal. For CI, scripts and servers, set DULUS_API_KEY to an "
+                    "account key minted with `/login dulus key`.")
+
+
+def account_error() -> str | None:
+    """Check a running client or library call without prompting or exiting."""
+    _, message = _check_account(renew=_renewal_owner == os.getpid())
+    return message or None
+
 
 def _attached_to_msys_pty(stream: TextIO) -> bool:
     """Is this stream a mintty terminal (Git Bash, MSYS2, Cygwin)?
@@ -68,6 +99,8 @@ def require_login(*, allow_prompt: bool = True, renew: bool = True,
     token store and must avoid rotating the same refresh token concurrently.
     Protocol callers supply their own error reporter to keep stdout machine-readable.
     """
+    global _renewal_owner
+
     def stop(message: str) -> NoReturn:
         if report_error is not None:
             report_error(message)
@@ -76,25 +109,14 @@ def require_login(*, allow_prompt: bool = True, renew: bool = True,
         raise SystemExit(2)
 
     screen = _login_gate_stream() if allow_prompt else None
-    try:
-        import dulus_account
-        status = dulus_account.session_status(renew=screen is not None and renew)
-    except Exception as exc:
-        stop(f"Couldn't check your Dulus sign-in ({type(exc).__name__}). "
-             'Run `dulus -c "login dulus"` in a terminal and try again.')
-
+    can_renew = screen is not None and renew
+    status, message = _check_account(renew=can_renew)
     if status == "active":
+        if can_renew:
+            _renewal_owner = os.getpid()
         return
-    if status == "offline":
-        stop("Couldn't reach Dulus to renew your sign-in. Check your connection or HTTPS_PROXY "
-             "and try again, or set DULUS_API_KEY to a Dulus account key.")
-    if status == "invalid_key":
-        stop("DULUS_API_KEY is set but isn't a Dulus key (those start with dulus_sk_). "
-             "Replace it with one minted by `/login dulus key`, or unset it to sign in.")
-    if screen is None:
-        stop('Dulus needs a free Dulus account. Sign in with `dulus -c "login dulus"` in a '
-             "terminal. For CI, scripts and servers, set DULUS_API_KEY to a dulus_sk_* key "
-             "minted with `/login dulus key`.")
+    if status != "none" or screen is None:
+        stop(message)
 
     # Flush the link and QR to the terminal being watched, including under
     # Git Bash and when stdout is redirected to a file.
@@ -103,13 +125,21 @@ def require_login(*, allow_prompt: bool = True, renew: bool = True,
 
     say("\n  Sign in or create a free Dulus account to continue.\n")
     try:
+        import dulus_account
         outcome, token = dulus_account.sign_in(notify=say, out=screen)
     except KeyboardInterrupt:
         outcome, token = "refused", None
     except Exception as exc:
-        say(f"[dulus] Sign-in failed ({type(exc).__name__}: {exc}).", "yellow")
+        say(f"[dulus] Sign-in failed ({type(exc).__name__}).", "yellow")
         outcome, token = "refused", None
     if outcome != "ok" or not token:
         say("[dulus] Sign-in didn't finish. Run `dulus` again to retry.", "yellow")
         raise SystemExit(1)
+    # A completed exchange also records the grant for this process. Make sure
+    # the session is usable by the runtime before starting it.
+    status, message = _check_account(renew=False)
+    if status != "active":
+        stop(message)
+    if can_renew:
+        _renewal_owner = os.getpid()
     say("Signed in — welcome aboard. 🦅", "green")

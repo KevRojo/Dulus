@@ -80,7 +80,7 @@
 pip install dulus && dulus
 ```
 
-On first run, sign in or create a free **Dulus account**. Then choose Dulus-hosted models, your own provider key, an existing provider subscription, or local Ollama. If the sign-in service is unreachable, check your connection or `HTTPS_PROXY` and retry. For CI or servers, set `DULUS_API_KEY` to an account key minted with `/login dulus key`.
+On first run, sign in or create a free **Dulus account**. Dulus verifies the account online at startup and periodically during use, including with your own provider keys, subscriptions or local Ollama. If verification fails, check your connection or `HTTPS_PROXY` and retry. For CI or servers, set `DULUS_API_KEY` to an account key minted with `/login dulus key`.
 
 ### One-liner Installer (recommended)
 
@@ -279,7 +279,7 @@ MCP tools auto-registered as `mcp__<server>__<tool>`.
 
 - **~12,000 lines** of readable Python. Not 100K+. Not TypeScript/JavaScript salad. Python you can read and modify in an afternoon.
 - **No build step.** `pip install dulus` → it works. No npm. No webpack. No cargo.
-- **No gatekeeping.** GPLv3. Fork it, bend it, run it offline.
+- **Open source.** Fork and modify the public client under GPLv3.
 - **One person, one vision.** Built by KevRojo from Santo Domingo, Dominican Republic.
 - **780+ tests.** Real test coverage, not a badge.
 - **2.5 MB wheel.** Smaller than most frameworks' READMEs.

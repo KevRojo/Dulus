@@ -21,6 +21,8 @@ httpx = pytest.importorskip("httpx")
 openai = pytest.importorskip("openai")
 anthropic = pytest.importorskip("anthropic")
 
+pytestmark = pytest.mark.usefixtures("dulus_session")
+
 MSGS = [{"role": "user", "content": "hi"}]
 
 

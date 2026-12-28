@@ -79,7 +79,6 @@ import tools as _tools_init
 import memory.tools as _mem_tools_init
 import multi_agent.tools as _ma_tools_init
 import skill.tools as _sk_tools_init
-import dulus_mcp.tools as _mcp_tools_init
 import task.tools as _task_tools_init
 
 try:
@@ -693,6 +692,9 @@ def _sanitize_for_api(text: str) -> str:
 # ── Flask app ──────────────────────────────────────────────────────────────
 
 def create_app() -> Flask:
+    from login_gate import account_error, require_login
+    require_login(allow_prompt=False)
+    _tools_init.initialize_extensions()
     app = Flask(__name__)
     import logging as _logging
     _logging.getLogger("werkzeug").setLevel(_logging.ERROR)
@@ -707,6 +709,9 @@ def create_app() -> Flask:
         if denied is not None:
             body, status = denied
             return body, status
+        if request.method != "OPTIONS" and request.path != "/api/health":
+            if problem := account_error():
+                return jsonify(error=problem), 403
         return None
 
     # ── CORS: open allow-list for cross-origin clients ───────────────────
@@ -1985,14 +1990,16 @@ setInterval(function(){ syncWithServer(); }, 5000);
         def generate():
             q = queue.Queue(maxsize=100)
             _add_sse_client(q)
-            yield f"event: connected\ndata: {json.dumps({'message':'Dulus SSE active'})}\n\n"
             try:
+                yield f"event: connected\ndata: {json.dumps({'message':'Dulus SSE active'})}\n\n"
                 while True:
                     try:
                         msg = q.get(timeout=30)
-                        yield msg
                     except queue.Empty:
-                        yield ":\n\n"
+                        msg = ":\n\n"
+                    if account_error():
+                        return
+                    yield msg
             finally:
                 _remove_sse_client(q)
         return Response(stream_with_context(generate()), mimetype="text/event-stream")
