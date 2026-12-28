@@ -60,6 +60,30 @@
     }, safe);
   }
 
+  function isBrowserNoise(event) {
+    const errors = event.exception?.values || [];
+    const frames = errors.flatMap(error => error.stacktrace?.frames || []);
+    const message = [event.message, ...errors.map(error => error.value)].join('\n');
+    const webkit = /\bwindow\.webkit\.messageHandlers\b/.test(message);
+    // El navegador in-app atribuye su puente inyectado a la primera línea de la página.
+    const pageHide = webkit && frames.some(frame => frame.function === 'sendPageHideMessage');
+    let extension = false, amplitude = false;
+    for (const frame of frames) {
+      let url;
+      try { url = new URL(frame.abs_path || frame.filename); }
+      catch { continue; } // <anonymous>, código nativo, etc.
+      if (/^(chrome|moz|safari(-web)?)-extension:$/.test(url.protocol)) extension = true;
+      if (!/^https?:$/.test(url.protocol)) continue;
+      // Datadog y Sentry también envuelven callbacks de extensiones con frames HTTPS.
+      if (/(^|\.)dulus\.(ai|online|work)$/.test(url.hostname)) {
+        if (pageHide && frame.lineno === 1 && url.pathname === location.pathname) continue;
+        return false;
+      }
+      if (/(^|\.)amplitude\.com$/.test(url.hostname)) amplitude = true;
+    }
+    return extension || webkit || (amplitude && /\b(IndexedDB|IDB\w+)\b/i.test(message));
+  }
+
   // Inicialización de proveedores (lazy).
   let inited = false;
   function init() {
@@ -138,6 +162,7 @@
             /Java object is gone/
           ],
           beforeSend(event) {
+            if (isBrowserNoise(event)) return null;
             // No mandar posibles secrets ni PII en el request de error
             if (event.request && event.request.url) event.request.url = event.request.url.split('?')[0];
             return event;

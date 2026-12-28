@@ -328,8 +328,31 @@ def _sentry_before_send(event, hint):
     # key, a model the account can't use, a misspelled provider that fell
     # through to OpenAI with a placeholder key. friendly_api_error() tells the
     # user how to fix it; there is nothing to fix in Dulus.
-    if getattr(exc, "status_code", None) in (401, 403):
+    status = getattr(exc, "status_code", None)
+    if status is not None:
+        return None if status in (401, 403, "401", "403") else event
+
+    # LiteLLM can put a Bedrock rejection in the error text without a status_code.
+    errors = (event.get("exception") or {}).get("values") or []
+    last = errors[-1] if errors else {}
+    message = str(last.get("value") or event.get("message") or exc or "").lower()
+    if "bedrock" in message and re.search(
+        r"\b(?:bedrock(?:exception)?|http|error|code|(?:http)?status(?:_?code)?)\W*401\b"
+        r"|\b401\W+(?:unauthorized|client error)\b", message,
+    ):
         return None
+
+    # The OpenAI client wraps TLS EOFs as "Connection error." The original
+    # exception remains in Sentry's chain and the request identifies the provider.
+    if ("ssl" in message and "eof" in message) or any(
+        error.get("type") == "SSLEOFError" for error in errors
+    ):
+        if "deepseek" in message:
+            return None
+        if last.get("type") == "APIConnectionError":
+            url = getattr(getattr(exc, "request", None), "url", None)
+            if getattr(url, "host", None) == "api.deepseek.com":
+                return None
     return event
 
 
@@ -1345,7 +1368,8 @@ def cmd_help(_args: str, _state, config) -> bool:
 
 def cmd_model(args: str, _state, config) -> bool:
     from providers import PROVIDERS, detect_provider
-    if not args:
+    m = args.strip()
+    if m in ("", "?"):
         model = config["model"]
         pname = detect_provider(model)
         info(f"Current model:    {model}  (provider: {pname})")
@@ -1361,7 +1385,6 @@ def cmd_model(args: str, _state, config) -> bool:
     else:
         # Accept both "ollama/model" and "ollama:model" syntax
         # Only treat ':' as provider separator if left side is a known provider
-        m = args.strip()
         if "/" not in m and ":" in m:
             left, right = m.split(":", 1)
             if left in PROVIDERS:
@@ -3587,19 +3610,27 @@ def cmd_yolo(_args: str, _state, config) -> bool:
     return True
 
 
+def _unquote(text: str) -> str:
+    """Remove one matching pair of outer quotes, preserving Windows backslashes."""
+    if len(text) >= 2 and text[0] in "\"'" and text[-1] == text[0]:
+        return text[1:-1]
+    return text
+
+
 def cmd_cwd(args: str, _state, config) -> bool:
-    if not args.strip():
+    # A whole command may have been pasted after /cwd.
+    path = _unquote(re.sub(r"^(?:/cwd(?:\s+|$))+", "", args.strip(), flags=re.IGNORECASE))
+    if not path:
         info(f"Working directory: {os.getcwd()}")
-    else:
-        p = args.strip()
-        try:
-            os.chdir(p)
-            ok(f"Changed directory to: {os.getcwd()}")
-            # Directory changed — git info is stale
-            if _git_prompt is not None:
-                _git_prompt.reset_git_cache()
-        except Exception as e:
-            err(str(e))
+        return True
+    try:
+        os.chdir(os.path.expanduser(path))
+    except (OSError, ValueError) as e:
+        err(str(e), report=False)
+        return True
+    ok(f"Changed directory to: {os.getcwd()}")
+    if _git_prompt is not None:
+        _git_prompt.reset_git_cache()
     return True
 
 
@@ -13276,7 +13307,7 @@ def repl(config: dict, initial_prompt: str | None = None):
 def _require_dulus_login(args: argparse.Namespace) -> None:
     """Keep account recovery reachable, then check every operational CLI mode."""
     if args.exec_cmd:
-        command = " ".join(args.exec_cmd).strip().strip("\"'").removeprefix("/").lower().split()
+        command = _unquote(" ".join(args.exec_cmd).strip()).removeprefix("/").lower().split()
         if command == ["login"] or command[:2] in (["login", "dulus"], ["login", "account"]):
             return
 
@@ -13464,7 +13495,7 @@ def main():
         from checkpoint import set_session
         
         # Join list of arguments (handles Windows CMD quote issues)
-        cmd_str = " ".join(args.exec_cmd).strip().strip('"\'')
+        cmd_str = _unquote(" ".join(args.exec_cmd).strip())
         if not cmd_str.startswith("/"):
             cmd_str = "/" + cmd_str
         

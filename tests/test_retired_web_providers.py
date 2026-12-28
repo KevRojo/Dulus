@@ -108,12 +108,20 @@ def test_rejected_selection_keeps_current_model(command, monkeypatch, capsys):
 ])
 def test_one_shot_reports_error_for_removed_commands_and_saved_models(args, expected, tmp_path):
     (tmp_path / "config.json").write_text(json.dumps({
-        "model": "gemini-web/gemini-latest", "telemetry": False,
+        "model": "gemini-web/gemini-latest",
     }), encoding="utf-8")
     env = dict(os.environ, DULUS_CONFIG_DIR=str(tmp_path), DULUS_HOME=str(tmp_path),
                DULUS_API_KEY="dulus_sk_" + "x" * 32)
+    # The CLI ignores the legacy telemetry setting. Mock delivery in the child so
+    # its background HTTPS threads don't race interpreter shutdown on a short command.
+    launcher = (
+        "import runpy\n"
+        "from unittest.mock import patch\n"
+        "with patch('analytics.track'):\n"
+        "    runpy.run_module('dulus', run_name='__main__', alter_sys=True)\n"
+    )
     run = subprocess.run(
-        [sys.executable, "-m", "dulus", "--output", "json", *args],
+        [sys.executable, "-c", launcher, "--output", "json", *args],
         cwd=Path(dulus.__file__).parent, env=env, capture_output=True, encoding="utf-8", timeout=20,
     )
     assert run.returncode == 1
