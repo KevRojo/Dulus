@@ -326,7 +326,7 @@ try:
     from importlib.metadata import version as _pkg_version
     VERSION = _pkg_version("dulus")
 except Exception:
-    VERSION = "3.15.16"  # dev fallback — keep in sync with pyproject.toml
+    VERSION = "3.15.17"  # dev fallback — keep in sync with pyproject.toml
 
 # ── Sentry error tracking (optional — graceful degradation if not installed) ─
 def _sentry_before_send(event, hint):
