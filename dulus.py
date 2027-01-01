@@ -186,6 +186,17 @@ if sys.platform == "win32":
 # These don't affect functionality but pollute every Dulus boot (REPL,
 # daemon, --print, every shell call). Filtered globally so logs stay clean.
 import warnings as _warnings
+# pyOpenSSL references both DSA key types at import time. CryptographyDeprecationWarning
+# is a UserWarning, so we can match it before requests loads without importing cryptography.
+_warnings.filterwarnings(
+    "ignore",
+    message=(
+        r"^DSA is deprecated and support will be removed in a future release\. "
+        r"Use a more modern signature algorithm\.$"
+    ),
+    category=UserWarning,
+    module=r"^OpenSSL\.crypto$",
+)
 # requests >= 2.32 nags about urllib3/chardet version pins on Python 3.13+.
 _warnings.filterwarnings("ignore", message=r".*urllib3.*")
 _warnings.filterwarnings("ignore", message=r".*chardet.*charset_normalizer.*")
