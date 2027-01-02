@@ -84,3 +84,10 @@ def test_a_dispatch_in_both_places_airs_once():
 def test_an_empty_url_turns_the_feed_off(monkeypatch):
     monkeypatch.setenv("DULUS_RADIO_URL", "")
     assert radio_feed.text() == ""
+
+
+def test_the_next_source_covers_for_a_blocked_one(serve, monkeypatch):
+    import os
+    good = os.environ["DULUS_RADIO_URL"]
+    monkeypatch.setattr(radio_feed, "feed_urls", lambda: ("http://127.0.0.1:9/blocked", good))
+    assert dulus._load_news_entries()[0] == NEW

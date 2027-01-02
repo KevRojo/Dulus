@@ -13,7 +13,12 @@ import re
 import threading
 from pathlib import Path
 
-DEFAULT_URL = "https://dulus.ai/dulus-public-radio.md"
+# The same feed twice. dulus.ai sits behind Cloudflare's browser check, which
+# turns Python clients away, so the Worker's own address goes first.
+DEFAULT_URLS = (
+    "https://dulus-radio.dulus.workers.dev/dulus-public-radio.md",
+    "https://dulus.ai/dulus-public-radio.md",
+)
 _TIMEOUT = 4.0
 _MAX_BYTES = 128 * 1024
 _MAX_ENTRY = 4000
@@ -27,9 +32,11 @@ _worker: threading.Thread | None = None
 _live = ""
 
 
-def feed_url() -> str:
+def feed_urls() -> tuple[str, ...]:
     raw = os.environ.get("DULUS_RADIO_URL")
-    return (DEFAULT_URL if raw is None else raw).strip()
+    if raw is None:
+        return DEFAULT_URLS
+    return (raw.strip(),) if raw.strip() else ()
 
 
 def _cache_file() -> Path:
@@ -43,33 +50,44 @@ def clean(text: str) -> str:
     return text if re.search(r"^- \S", text, re.M) else ""
 
 
+def _fetch(url: str) -> str:
+    """One source's dispatches, or "" when it doesn't serve them."""
+    import requests
+    from importlib.metadata import version
+
+    try:
+        agent = f"dulus-cli/{version('dulus')}"
+    except Exception:
+        agent = "dulus-cli/dev"
+    with requests.get(url, headers={"User-Agent": agent}, timeout=_TIMEOUT,
+                      stream=True, allow_redirects=False) as res:
+        if res.status_code != 200:
+            return ""
+        raw = b""
+        for chunk in res.iter_content(8192):
+            raw += chunk
+            if len(raw) > _MAX_BYTES:
+                return ""
+    return clean(raw.decode("utf-8", "replace"))
+
+
 def _download() -> None:
     global _live
-    try:
-        import requests
-
-        from importlib.metadata import version
+    for url in feed_urls():
         try:
-            agent = f"dulus-cli/{version('dulus')}"
+            found = _fetch(url)
         except Exception:
-            agent = "dulus-cli/dev"
-        with requests.get(feed_url(), headers={"User-Agent": agent}, timeout=_TIMEOUT,
-                          stream=True, allow_redirects=False) as res:
-            if res.status_code != 200:
-                return
-            raw = b""
-            for chunk in res.iter_content(8192):
-                raw += chunk
-                if len(raw) > _MAX_BYTES:
-                    return
-        text = clean(raw.decode("utf-8", "replace"))
-        if not text:
-            return
-        _live = text
+            continue
+        if found:
+            _live = found
+            break
+    else:
+        return
+    try:
         path = _cache_file()
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(f".{os.getpid()}.tmp")
-        tmp.write_text(text, encoding="utf-8")
+        tmp.write_text(found, encoding="utf-8")
         os.replace(tmp, path)
     except Exception:
         pass
@@ -78,7 +96,7 @@ def _download() -> None:
 def start() -> None:
     """Begin fetching in the background; boot calls this before its banner."""
     global _worker
-    if not feed_url():
+    if not feed_urls():
         return
     with _lock:
         if _worker is None:
@@ -88,7 +106,7 @@ def start() -> None:
 
 def text(wait: float = 1.5) -> str:
     """The feed: fresh if it arrives within `wait` seconds, else the last copy."""
-    if not feed_url():
+    if not feed_urls():
         return ""
     start()
     worker = _worker
