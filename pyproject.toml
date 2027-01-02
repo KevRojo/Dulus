@@ -10,7 +10,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dulus"
-version = "3.15.19"
+version = "3.15.20"
 description = "Provider-independent agent runtime for the terminal — cloud and local models, real tools, MCP, plugins, memory, sub-agents, and Dulus OS."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -134,7 +134,11 @@ dependencies = [
     # Voice I/O — mic capture + cloud TTS. On by default so `/voice` works out
     # of the box; silent no-op on headless boxes with no audio device.
     "sounddevice",
-    "elevenlabs>=1.0.0",
+    # From 1.12 on, elevenlabs ships file names of 161+ characters (184 since
+    # 2.38). Under site-packages they pass Windows' 260-character path limit and
+    # pip aborts the whole install, so Windows stays on the short-named releases.
+    "elevenlabs>=1.0.0; sys_platform != 'win32'",
+    "elevenlabs>=1.3.1,<1.12; sys_platform == 'win32'",
     # OpenAI TTS runs on the Realtime API (WebSocket): gpt-realtime-2.1-mini
     # replaces tts-1 and is not served by /v1/audio/speech. 15.0+ picks up
     # HTTP(S)_PROXY on its own, like the HTTP clients above.
