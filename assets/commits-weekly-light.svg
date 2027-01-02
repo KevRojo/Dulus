@@ -1,47 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360" role="img" aria-labelledby="t d">
 <title id="t">Commits per week</title>
-<desc id="d">Commits per ISO week since Jun 21, 2026: 1,778 in total; the busiest week had 192 (week of Nov 9).</desc>
+<desc id="d">Commits per ISO week since Jun 21, 2026: 2,779 in total; the busiest week had 316 (week of Nov 16).</desc>
 <style>text{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;} .num{font-variant-numeric:tabular-nums;}</style>
 <rect x="0.5" y="0.5" width="879" height="359" rx="12" fill="#fcfcfb" stroke="rgba(11,11,11,0.10)"/>
 <text x="28" y="36" fill="#0b0b0b" font-size="17" font-weight="600">Commits per week</text>
-<text x="28" y="58" fill="#52514e" font-size="13">1,778 commits since Jun 21, 2026 · busiest week: 192 (week of Nov 9)</text>
+<text x="28" y="58" fill="#52514e" font-size="13">2,779 commits since Jun 21, 2026 · busiest week: 316 (week of Nov 16)</text>
 <line x1="56" y1="304.0" x2="852" y2="304.0" stroke="#c3c2b7"/>
 <text class="num" x="46" y="308.0" fill="#898781" font-size="12" text-anchor="end">0</text>
-<line x1="56" y1="252.0" x2="852" y2="252.0" stroke="#e1e0d9"/>
-<text class="num" x="46" y="256.0" fill="#898781" font-size="12" text-anchor="end">50</text>
-<line x1="56" y1="200.0" x2="852" y2="200.0" stroke="#e1e0d9"/>
-<text class="num" x="46" y="204.0" fill="#898781" font-size="12" text-anchor="end">100</text>
-<line x1="56" y1="148.0" x2="852" y2="148.0" stroke="#e1e0d9"/>
-<text class="num" x="46" y="152.0" fill="#898781" font-size="12" text-anchor="end">150</text>
+<line x1="56" y1="274.3" x2="852" y2="274.3" stroke="#e1e0d9"/>
+<text class="num" x="46" y="278.3" fill="#898781" font-size="12" text-anchor="end">50</text>
+<line x1="56" y1="244.6" x2="852" y2="244.6" stroke="#e1e0d9"/>
+<text class="num" x="46" y="248.6" fill="#898781" font-size="12" text-anchor="end">100</text>
+<line x1="56" y1="214.9" x2="852" y2="214.9" stroke="#e1e0d9"/>
+<text class="num" x="46" y="218.9" fill="#898781" font-size="12" text-anchor="end">150</text>
+<line x1="56" y1="185.1" x2="852" y2="185.1" stroke="#e1e0d9"/>
+<text class="num" x="46" y="189.1" fill="#898781" font-size="12" text-anchor="end">200</text>
+<line x1="56" y1="155.4" x2="852" y2="155.4" stroke="#e1e0d9"/>
+<text class="num" x="46" y="159.4" fill="#898781" font-size="12" text-anchor="end">250</text>
+<line x1="56" y1="125.7" x2="852" y2="125.7" stroke="#e1e0d9"/>
+<text class="num" x="46" y="129.7" fill="#898781" font-size="12" text-anchor="end">300</text>
 <line x1="56" y1="96.0" x2="852" y2="96.0" stroke="#e1e0d9"/>
-<text class="num" x="46" y="100.0" fill="#898781" font-size="12" text-anchor="end">200</text>
-<path d="M62.6,304.0 V300.9 Q62.6,297.8 65.7,297.8 H80.9 Q84.0,297.8 84.0,300.9 V304.0 Z" fill="#2a78d6"><title>Jun 15–Jun 21: 6 commits</title></path>
-<path d="M97.2,304.0 V269.5 Q97.2,265.5 101.2,265.5 H114.6 Q118.6,265.5 118.6,269.5 V304.0 Z" fill="#2a78d6"><title>Jun 22–Jun 28: 37 commits</title></path>
-<path d="M131.8,304.0 V279.9 Q131.8,275.9 135.8,275.9 H149.3 Q153.3,275.9 153.3,279.9 V304.0 Z" fill="#2a78d6"><title>Jun 29–Jul 5: 27 commits</title></path>
-<text x="142.5" y="326" fill="#898781" font-size="12" text-anchor="middle">Jul</text>
-<path d="M166.4,304.0 V300.9 Q166.4,297.8 169.5,297.8 H184.7 Q187.9,297.8 187.9,300.9 V304.0 Z" fill="#2a78d6"><title>Jul 6–Jul 12: 6 commits</title></path>
-<path d="M201.0,304.0 V224.8 Q201.0,220.8 205.0,220.8 H218.5 Q222.5,220.8 222.5,224.8 V304.0 Z" fill="#2a78d6"><title>Jul 13–Jul 19: 80 commits</title></path>
-<path d="M235.6,304.0 V256.0 Q235.6,252.0 239.6,252.0 H253.1 Q257.1,252.0 257.1,256.0 V304.0 Z" fill="#2a78d6"><title>Jul 20–Jul 26: 50 commits</title></path>
-<path d="M270.2,304.0 V273.7 Q270.2,269.7 274.2,269.7 H287.7 Q291.7,269.7 291.7,273.7 V304.0 Z" fill="#2a78d6"><title>Jul 27–Aug 2: 33 commits</title></path>
-<text x="281.0" y="326" fill="#898781" font-size="12" text-anchor="middle">Aug</text>
-<path d="M304.8,304.0 V278.9 Q304.8,274.9 308.8,274.9 H322.3 Q326.3,274.9 326.3,278.9 V304.0 Z" fill="#2a78d6"><title>Aug 3–Aug 9: 28 commits</title></path>
-<path d="M339.4,304.0 V200.9 Q339.4,196.9 343.4,196.9 H356.9 Q360.9,196.9 360.9,200.9 V304.0 Z" fill="#2a78d6"><title>Aug 10–Aug 16: 103 commits</title></path>
-<path d="M374.1,304.0 V232.1 Q374.1,228.1 378.1,228.1 H391.5 Q395.5,228.1 395.5,232.1 V304.0 Z" fill="#2a78d6"><title>Aug 17–Aug 23: 73 commits</title></path>
-<path d="M408.7,304.0 V130.2 Q408.7,126.2 412.7,126.2 H426.1 Q430.1,126.2 430.1,130.2 V304.0 Z" fill="#2a78d6"><title>Aug 24–Aug 30: 171 commits</title></path>
-<path d="M443.3,304.0 V194.6 Q443.3,190.6 447.3,190.6 H460.7 Q464.7,190.6 464.7,194.6 V304.0 Z" fill="#2a78d6"><title>Aug 31–Sep 6: 109 commits</title></path>
-<text x="454.0" y="326" fill="#898781" font-size="12" text-anchor="middle">Sep</text>
-<path d="M477.9,304.0 V143.7 Q477.9,139.7 481.9,139.7 H495.3 Q499.3,139.7 499.3,143.7 V304.0 Z" fill="#2a78d6"><title>Sep 7–Sep 13: 158 commits</title></path>
-<path d="M512.5,304.0 V235.2 Q512.5,231.2 516.5,231.2 H529.9 Q533.9,231.2 533.9,235.2 V304.0 Z" fill="#2a78d6"><title>Sep 14–Sep 20: 70 commits</title></path>
-<path d="M547.1,304.0 V237.3 Q547.1,233.3 551.1,233.3 H564.6 Q568.6,233.3 568.6,237.3 V304.0 Z" fill="#2a78d6"><title>Sep 21–Sep 27: 68 commits</title></path>
-<path d="M581.7,304.0 V197.8 Q581.7,193.8 585.7,193.8 H599.2 Q603.2,193.8 603.2,197.8 V304.0 Z" fill="#2a78d6"><title>Sep 28–Oct 4: 106 commits</title></path>
-<text x="592.4" y="326" fill="#898781" font-size="12" text-anchor="middle">Oct</text>
-<path d="M650.9,304.0 V156.2 Q650.9,152.2 654.9,152.2 H668.4 Q672.4,152.2 672.4,156.2 V304.0 Z" fill="#2a78d6"><title>Oct 12–Oct 18: 146 commits</title></path>
-<path d="M685.5,304.0 V179.0 Q685.5,175.0 689.5,175.0 H703.0 Q707.0,175.0 707.0,179.0 V304.0 Z" fill="#2a78d6"><title>Oct 19–Oct 25: 124 commits</title></path>
-<path d="M720.1,304.0 V224.8 Q720.1,220.8 724.1,220.8 H737.6 Q741.6,220.8 741.6,224.8 V304.0 Z" fill="#2a78d6"><title>Oct 26–Nov 1: 80 commits</title></path>
-<text x="730.9" y="326" fill="#898781" font-size="12" text-anchor="middle">Nov</text>
-<path d="M754.7,304.0 V248.7 Q754.7,244.7 758.7,244.7 H772.2 Q776.2,244.7 776.2,248.7 V304.0 Z" fill="#2a78d6"><title>Nov 2–Nov 8: 57 commits</title></path>
-<path d="M789.4,304.0 V108.3 Q789.4,104.3 793.4,104.3 H806.8 Q810.8,104.3 810.8,108.3 V304.0 Z" fill="#2a78d6"><title>Nov 9–Nov 15: 192 commits</title></path>
-<text class="num" x="800.1" y="96.3" fill="#0b0b0b" font-size="12" font-weight="600" text-anchor="middle">192</text>
-<path d="M824.0,304.0 V251.8 Q824.0,247.8 828.0,247.8 H841.4 Q845.4,247.8 845.4,251.8 V304.0 Z" fill="#2a78d6"><title>Nov 16–Nov 22: 54 commits</title></path>
-<text class="num" x="834.7" y="239.8" fill="#0b0b0b" font-size="12" font-weight="600" text-anchor="middle">54</text>
+<text class="num" x="46" y="100.0" fill="#898781" font-size="12" text-anchor="end">350</text>
+<path d="M61.2,304.0 V302.2 Q61.2,300.4 63.0,300.4 H76.5 Q78.2,300.4 78.2,302.2 V304.0 Z" fill="#2a78d6"><title>Jun 15–Jun 21: 6 commits</title></path>
+<path d="M88.7,304.0 V286.0 Q88.7,282.0 92.7,282.0 H101.7 Q105.7,282.0 105.7,286.0 V304.0 Z" fill="#2a78d6"><title>Jun 22–Jun 28: 37 commits</title></path>
+<path d="M116.1,304.0 V292.0 Q116.1,288.0 120.1,288.0 H129.1 Q133.1,288.0 133.1,292.0 V304.0 Z" fill="#2a78d6"><title>Jun 29–Jul 5: 27 commits</title></path>
+<text x="124.6" y="326" fill="#898781" font-size="12" text-anchor="middle">Jul</text>
+<path d="M143.6,304.0 V302.2 Q143.6,300.4 145.3,300.4 H158.8 Q160.6,300.4 160.6,302.2 V304.0 Z" fill="#2a78d6"><title>Jul 6–Jul 12: 6 commits</title></path>
+<path d="M171.0,304.0 V260.5 Q171.0,256.5 175.0,256.5 H184.0 Q188.0,256.5 188.0,260.5 V304.0 Z" fill="#2a78d6"><title>Jul 13–Jul 19: 80 commits</title></path>
+<path d="M198.5,304.0 V278.3 Q198.5,274.3 202.5,274.3 H211.5 Q215.5,274.3 215.5,278.3 V304.0 Z" fill="#2a78d6"><title>Jul 20–Jul 26: 50 commits</title></path>
+<path d="M225.9,304.0 V288.4 Q225.9,284.4 229.9,284.4 H238.9 Q242.9,284.4 242.9,288.4 V304.0 Z" fill="#2a78d6"><title>Jul 27–Aug 2: 33 commits</title></path>
+<text x="234.4" y="326" fill="#898781" font-size="12" text-anchor="middle">Aug</text>
+<path d="M253.4,304.0 V291.4 Q253.4,287.4 257.4,287.4 H266.4 Q270.4,287.4 270.4,291.4 V304.0 Z" fill="#2a78d6"><title>Aug 3–Aug 9: 28 commits</title></path>
+<path d="M280.8,304.0 V246.8 Q280.8,242.8 284.8,242.8 H293.8 Q297.8,242.8 297.8,246.8 V304.0 Z" fill="#2a78d6"><title>Aug 10–Aug 16: 103 commits</title></path>
+<path d="M308.2,304.0 V264.6 Q308.2,260.6 312.2,260.6 H321.3 Q325.3,260.6 325.3,264.6 V304.0 Z" fill="#2a78d6"><title>Aug 17–Aug 23: 73 commits</title></path>
+<path d="M335.7,304.0 V206.4 Q335.7,202.4 339.7,202.4 H348.7 Q352.7,202.4 352.7,206.4 V304.0 Z" fill="#2a78d6"><title>Aug 24–Aug 30: 171 commits</title></path>
+<path d="M363.1,304.0 V243.2 Q363.1,239.2 367.1,239.2 H376.2 Q380.2,239.2 380.2,243.2 V304.0 Z" fill="#2a78d6"><title>Aug 31–Sep 6: 109 commits</title></path>
+<text x="371.7" y="326" fill="#898781" font-size="12" text-anchor="middle">Sep</text>
+<path d="M390.6,304.0 V214.1 Q390.6,210.1 394.6,210.1 H403.6 Q407.6,210.1 407.6,214.1 V304.0 Z" fill="#2a78d6"><title>Sep 7–Sep 13: 158 commits</title></path>
+<path d="M418.0,304.0 V266.4 Q418.0,262.4 422.0,262.4 H431.1 Q435.1,262.4 435.1,266.4 V304.0 Z" fill="#2a78d6"><title>Sep 14–Sep 20: 70 commits</title></path>
+<path d="M445.5,304.0 V267.6 Q445.5,263.6 449.5,263.6 H458.5 Q462.5,263.6 462.5,267.6 V304.0 Z" fill="#2a78d6"><title>Sep 21–Sep 27: 68 commits</title></path>
+<path d="M472.9,304.0 V245.0 Q472.9,241.0 476.9,241.0 H486.0 Q490.0,241.0 490.0,245.0 V304.0 Z" fill="#2a78d6"><title>Sep 28–Oct 4: 106 commits</title></path>
+<text x="481.4" y="326" fill="#898781" font-size="12" text-anchor="middle">Oct</text>
+<path d="M527.8,304.0 V221.2 Q527.8,217.2 531.8,217.2 H540.9 Q544.9,217.2 544.9,221.2 V304.0 Z" fill="#2a78d6"><title>Oct 12–Oct 18: 146 commits</title></path>
+<path d="M555.3,304.0 V234.3 Q555.3,230.3 559.3,230.3 H568.3 Q572.3,230.3 572.3,234.3 V304.0 Z" fill="#2a78d6"><title>Oct 19–Oct 25: 124 commits</title></path>
+<path d="M582.7,304.0 V259.9 Q582.7,255.9 586.7,255.9 H595.8 Q599.8,255.9 599.8,259.9 V304.0 Z" fill="#2a78d6"><title>Oct 26–Nov 1: 81 commits</title></path>
+<text x="591.2" y="326" fill="#898781" font-size="12" text-anchor="middle">Nov</text>
+<path d="M610.2,304.0 V274.1 Q610.2,270.1 614.2,270.1 H623.2 Q627.2,270.1 627.2,274.1 V304.0 Z" fill="#2a78d6"><title>Nov 2–Nov 8: 57 commits</title></path>
+<path d="M637.6,304.0 V192.7 Q637.6,188.7 641.6,188.7 H650.6 Q654.6,188.7 654.6,192.7 V304.0 Z" fill="#2a78d6"><title>Nov 9–Nov 15: 194 commits</title></path>
+<path d="M665.1,304.0 V120.2 Q665.1,116.2 669.1,116.2 H678.1 Q682.1,116.2 682.1,120.2 V304.0 Z" fill="#2a78d6"><title>Nov 16–Nov 22: 316 commits</title></path>
+<text class="num" x="673.6" y="108.2" fill="#0b0b0b" font-size="12" font-weight="600" text-anchor="middle">316</text>
+<path d="M692.5,304.0 V183.2 Q692.5,179.2 696.5,179.2 H705.5 Q709.5,179.2 709.5,183.2 V304.0 Z" fill="#2a78d6"><title>Nov 23–Nov 29: 210 commits</title></path>
+<path d="M720.0,304.0 V221.2 Q720.0,217.2 724.0,217.2 H733.0 Q737.0,217.2 737.0,221.2 V304.0 Z" fill="#2a78d6"><title>Nov 30–Dec 6: 146 commits</title></path>
+<text x="728.5" y="326" fill="#898781" font-size="12" text-anchor="middle">Dec</text>
+<path d="M747.4,304.0 V275.3 Q747.4,271.3 751.4,271.3 H760.4 Q764.4,271.3 764.4,275.3 V304.0 Z" fill="#2a78d6"><title>Dec 7–Dec 13: 55 commits</title></path>
+<path d="M774.9,304.0 V290.2 Q774.9,286.2 778.9,286.2 H787.9 Q791.9,286.2 791.9,290.2 V304.0 Z" fill="#2a78d6"><title>Dec 14–Dec 20: 30 commits</title></path>
+<path d="M802.3,304.0 V221.8 Q802.3,217.8 806.3,217.8 H815.3 Q819.3,217.8 819.3,221.8 V304.0 Z" fill="#2a78d6"><title>Dec 21–Dec 27: 145 commits</title></path>
+<path d="M829.8,304.0 V218.9 Q829.8,214.9 833.8,214.9 H842.8 Q846.8,214.9 846.8,218.9 V304.0 Z" fill="#2a78d6"><title>Dec 28–Jan 3: 150 commits</title></path>
+<text x="838.3" y="326" fill="#898781" font-size="12" text-anchor="middle">Jan</text>
+<text class="num" x="838.3" y="206.9" fill="#0b0b0b" font-size="12" font-weight="600" text-anchor="middle">150</text>
 </svg>

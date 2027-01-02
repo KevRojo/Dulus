@@ -24,7 +24,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/at-a-glance-dark.svg">
-    <img src="assets/at-a-glance-light.svg" width="880" alt="9,242 pruebas automatizadas, 99.7% pasan · 1,778 commits en 148 días · 424 pull requests, todos mergeados por un humano · 117 herramientas integradas · 26 asientos en la Mesa Redonda">
+    <img src="assets/at-a-glance-light.svg" width="880" alt="14,279 pruebas automatizadas, 99.7% pasan · 2,779 commits en 193 días · 725 pull requests, 724 mergeados por un humano · 127 herramientas integradas · 26 asientos en la Mesa Redonda">
   </picture>
 </p>
 
@@ -101,7 +101,7 @@ Kling, Veo o Sora con tus propias claves. Describe la toma, y se renderiza mient
 
 <p align="center"><img src="assets/gifs/video.gif" width="880" alt="Astral Video renderizando un clip como trabajo y luego reproduciéndolo"></p>
 
-### 17 temas
+### 27 temas
 Y un acento tuyo. Cada uno repinta toda la app con solo apuntarlo.
 
 <p align="center"><img src="assets/gifs/themes.gif" width="880" alt="Settings, Appearance: al apuntar un tema se repinta toda la app en vivo"></p>
@@ -170,26 +170,26 @@ Imágenes y video con tus propias claves: FLUX.2, GPT Image, Gemini e Imagen, Me
 Un mercado de **~1,900 servidores MCP** que se instalan desde la misma app, con sus runtimes incluidos. **~69,000 skills.** **1,946 plugins** que se recargan en vivo. Y **AutoAdapter**: dale un repo de GitHub y te devuelve herramientas que se verifican antes de encenderse.
 
 ### Y todo lo de alrededor
-Un navegador de verdad dentro de la app, un panel de terminal en vivo, un globito para hablarle a Dulus a mitad de tarea sin pararlo, un Stop que de verdad para, checkpoints con deshacer y bifurcar, reportes en HTML, un tablero de tareas, Dulus OS, una mascota de escritorio, 17 temas y respuestas en 22 idiomas.
+Un navegador de verdad dentro de la app, un panel de terminal en vivo, un globito para hablarle a Dulus a mitad de tarea sin pararlo, un Stop que de verdad para, checkpoints con deshacer y bifurcar, reportes en HTML, un tablero de tareas, Dulus OS, una mascota de escritorio, 27 temas y respuestas en 22 idiomas.
 
 ## Medido, no prometido.
 
-La app de escritorio la construye un solo desarrollador, [Kevin Rojo](https://x.com/KevRojo), con herramientas de IA para programar. Cada cambio entra como un pull request que Kevin revisa y mergea: los 424. Cada sesión de trabajo termina con una entrada firmada en una bitácora compartida: qué se hizo, qué falta, qué se rompió y qué **no** se verificó.
+La app de escritorio la construye un solo desarrollador, [Kevin Rojo](https://x.com/KevRojo), con herramientas de IA para programar. Cada cambio entra como un pull request que Kevin revisa y mergea: 724 de los primeros 725. Cada sesión de trabajo termina con una entrada firmada en una bitácora compartida: qué se hizo, qué falta, qué se rompió y qué **no** se verificó.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/tests-growth-dark.svg">
-    <img src="assets/tests-growth-light.svg" width="880" alt="Las funciones de prueba de la suite crecieron semana a semana: de 882 el 21 de junio de 2026 a 6,905 el 16 de noviembre de 2026; hoy se recogen 9,242 casos de prueba.">
+    <img src="assets/tests-growth-light.svg" width="880" alt="Las funciones de prueba de la suite crecieron semana a semana: de 882 el 21 de junio de 2026 a 9,820 el 31 de diciembre de 2026; hoy se recogen 14,279 casos de prueba.">
   </picture>
 </p>
 
-- **9,242 pruebas automatizadas.** La última corrida completa (16 de noviembre de 2026) pasó 9,178; los 26 fallos ya estaban antes.
+- **14,279 pruebas automatizadas**, 99.7% pasan.
 - **Cada arreglo llega con una prueba que falla sin él**, y rompemos cada arreglo a propósito para comprobar que una prueba lo atrapa.
-- **1,778 commits en 148 días.**
-- **La parte más grande del código es la suite de pruebas**: unas 134,000 líneas, frente a unas 275,000 que van dentro de la app.
-- **219 entradas** en la bitácora compartida desde el 15 de agosto.
+- **2,779 commits en 193 días.**
+- **La parte más grande del código es la suite de pruebas**: unas 229,000 líneas, frente a unas 346,000 que van dentro de la app.
+- **448 entradas** en la bitácora compartida desde el 15 de agosto.
 - **Un benchmark que reporta sus propias derrotas.** Se corrió de nuevo el 16 de noviembre, se corrigió donde nos favorecía y se publicó con lo que tenía mal: **[el benchmark](BENCHMARKS.md)** (en inglés).
-- **Una auditoría.** Claude Opus 5.5 volvió a correr la suite y el benchmark y recontó cada número de estas páginas: **[la auditoría](AUDIT.md)** (en inglés).
+- **Una auditoría.** Claude Opus 5.5 volvió a correr la suite y el benchmark y recontó los números del 16 de noviembre: **[la auditoría](AUDIT.md)** (en inglés).
 
 ## Dos ediciones, una sola ave
 
@@ -222,7 +222,7 @@ No. Dulus, el núcleo de código abierto, sí lo es, y lo seguirá siendo. El c�
 Porque mucho de lo que ves aquí no existe en ningún otro lado, y preferimos enseñar el trabajo antes que regalar los planos.
 
 ### ¿De dónde salen los números?
-Del propio repositorio, medidos el 16 de noviembre de 2026: el historial de git, el conteo de líneas y una corrida completa de las pruebas, revisados por [una auditoría](AUDIT.md). Los datos crudos están en [`assets/stats.json`](assets/stats.json).
+Del propio repositorio, medidos el 31 de diciembre de 2026: el historial de git, el conteo de líneas y la suite de pruebas. [La auditoría](AUDIT.md) es del 16 de noviembre. Los datos crudos están en [`assets/stats.json`](assets/stats.json).
 
 ### ¿Dulus es el agente más barato de correr?
 Depende de si haces pausas. En nuestro benchmark Dulus es el único agente que nunca se quedó sin contexto, y el más barato en cuanto uno de cada once turnos vuelve después de una pausa de más de cinco minutos, porque guarda la caché de su prompt durante una hora. En sesiones sin ninguna pausa, cuatro de los seis agentes que modelamos cuestan menos. Los números, y lo que tuvimos mal la primera vez, están en [BENCHMARKS.md](BENCHMARKS.md).

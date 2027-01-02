@@ -34,7 +34,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-dark.svg">
-    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="12,377 automated tests, 99.7% passing · 2,293 commits in 164 days · 580 pull requests, 579 merged by a human · 117 built-in tools · 26 Round Table seats">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="14,279 automated tests, 99.7% passing · 2,779 commits in 193 days · 725 pull requests, 724 merged by a human · 127 built-in tools · 26 Round Table seats">
   </picture>
 </p>
 
@@ -111,7 +111,7 @@ Kling, Veo or Sora on your own keys. Describe the shot, and it renders while you
 
 <p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/video.gif" width="880" alt="Astral Video rendering a clip as a job, then playing it"></p>
 
-### 17 themes
+### 27 themes
 And an accent of your own. Each one repaints the whole app as you point at it.
 
 <p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/themes.gif" width="880" alt="Settings, Appearance: pointing at a theme repaints the whole app live"></p>
@@ -180,24 +180,24 @@ Images and video with your own keys: FLUX.2, GPT Image, Gemini and Imagen, Meta 
 A market of **~1,900 MCP servers** that install from inside the app, runtimes included. **~69,000 skills.** **1,946 plugins** that reload live. And **AutoAdapter**: point it at a GitHub repo and get tools that are verified before they're switched on.
 
 ### And everything around it
-A real browser pane, a live terminal panel, a steer bubble to talk to Dulus mid-task without stopping it, a Stop that really stops, checkpoints with undo and fork, HTML reports, a Tasks board, Dulus OS, a desktop pet, 14 themes and 34 languages.
+A real browser pane, a live terminal panel, a steer bubble to talk to Dulus mid-task without stopping it, a Stop that really stops, checkpoints with undo and fork, HTML reports, a Tasks board, Dulus OS, a desktop pet, 27 themes and 34 languages.
 
 ## Measured. Not claimed.
 
-Dulus is built by one developer, [Kevin Rojo](https://x.com/KevRojo), using AI coding tools. Every change lands as a pull request that Kevin reviews and merges — all 424 of them. Every working session ends with a signed entry in a shared log: what was done, what's missing, what broke, and what was **not** verified.
+Dulus is built by one developer, [Kevin Rojo](https://x.com/KevRojo), using AI coding tools. Every change lands as a pull request that Kevin reviews and merges — 724 of the first 725. Every working session ends with a signed entry in a shared log: what was done, what's missing, what broke, and what was **not** verified.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/tests-growth-dark.svg">
-    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/tests-growth-light.svg" width="880" alt="Test functions in the suite grew week by week from 882 on June 21, 2026 to 6,905 on November 16, 2026; 9,242 test cases are collected today.">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/tests-growth-light.svg" width="880" alt="Test functions in the suite grew week by week from 882 on June 21, 2026 to 9,820 on December 31, 2026; 14,279 test cases are collected today.">
   </picture>
 </p>
 
-- **9,242 automated tests.** The latest full run (Nov 16, 2026) passed 9,178; the 26 failures were all there before it.
+- **14,279 automated tests**, 99.7% passing.
 - **Every fix ships with a test that fails without it** — and we break each fix on purpose to prove a test catches it.
-- **1,778 commits in 148 days.**
-- **The biggest single area of the codebase is the test suite** — about 134,000 lines, next to roughly 275,000 that ship in the app.
-- **219 signed entries** in the shared log since August 15.
+- **2,779 commits in 193 days.**
+- **The biggest single area of the codebase is the test suite** — about 229,000 lines, next to roughly 346,000 that ship in the app.
+- **448 signed entries** in the shared log since August 15.
 
 ### Shipping, week by week
 
@@ -206,7 +206,7 @@ The commit history behind the product, shown week by week.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/commits-weekly-dark.svg">
-    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/commits-weekly-light.svg" width="880" alt="Weekly commit activity, measured on November 16, 2026">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/commits-weekly-light.svg" width="880" alt="Weekly commit activity, measured on December 31, 2026">
   </picture>
 </p>
 
@@ -225,7 +225,7 @@ The measured distribution of the project by area, including its test suite.
 
 | | Read more |
 |---|---|
-| **The figures behind the charts** | [Measurement snapshot: November 16, 2026](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json) |
+| **The figures behind the charts** | [Measurement snapshot: December 31, 2026](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json) |
 | **Security reports** | [Security policy](https://github.com/KevRojo/Dulus/blob/main/SECURITY.md) |
 | **Showcase content** | [Content license](https://github.com/KevRojo/Dulus/blob/main/LICENSE) |
 
@@ -260,7 +260,7 @@ No. Dulus, the open-source core, is — and stays that way. The desktop app's so
 Because a lot of what's on this page exists nowhere else, and we'd rather show the work than hand over the blueprint.
 
 ### Where do the numbers come from?
-From the repository itself, measured on November 16, 2026: git history, line counts and a full test run. The raw data is in [`assets/stats.json`](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json).
+From the repository itself, measured on December 31, 2026: git history, line counts and the test suite. The raw data is in [`assets/stats.json`](https://github.com/KevRojo/Dulus/blob/main/assets/stats.json).
 
 ### Is $DULUS an investment?
 No. $DULUS is a utility and community token used to pay for Fuel on Dulus. Nothing here is financial advice.

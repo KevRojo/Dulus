@@ -1,16 +1,16 @@
 {
-  "measured_at": "2026-11-16",
-  "head": "251cb00",
+  "measured_at": "2026-12-31",
+  "head": "3ca1704d",
   "repo": {
     "first_commit": "2026-06-21",
-    "days": 148,
-    "commits": 1778,
-    "non_merge_commits": 1191,
-    "merged_prs": 424,
-    "prs_merged_by_human": 424,
+    "days": 193,
+    "commits": 2779,
+    "non_merge_commits": 1729,
+    "merged_prs": 725,
+    "prs_merged_by_human": 724,
     "first_pr_merged": "2026-08-26",
     "shared_log": {
-      "entries": 219,
+      "entries": 448,
       "first_entry": "2026-08-15"
     }
   },
@@ -58,19 +58,19 @@
       ],
       [
         "2026-08-30",
-        1817
+        1818
       ],
       [
         "2026-09-06",
-        2022
+        2023
       ],
       [
         "2026-09-13",
-        2477
+        2491
       ],
       [
         "2026-09-20",
-        2879
+        2890
       ],
       [
         "2026-09-27",
@@ -90,30 +90,54 @@
       ],
       [
         "2026-10-25",
-        4942
+        4963
       ],
       [
         "2026-11-01",
-        5372
+        5383
       ],
       [
         "2026-11-08",
-        5734
+        5749
       ],
       [
         "2026-11-15",
-        6678
+        6654
       ],
       [
-        "2026-11-16",
-        6905
+        "2026-11-22",
+        8036
+      ],
+      [
+        "2026-11-29",
+        8542
+      ],
+      [
+        "2026-12-06",
+        8735
+      ],
+      [
+        "2026-12-13",
+        8902
+      ],
+      [
+        "2026-12-20",
+        8960
+      ],
+      [
+        "2026-12-27",
+        9416
+      ],
+      [
+        "2026-12-31",
+        9820
       ]
     ],
-    "files": 395,
-    "lines": 124297,
+    "files": 652,
+    "lines": 218869,
     "collected": {
-      "app": 8319,
-      "accounts_fuel": 923
+      "app": 13057,
+      "accounts_fuel": 1222
     },
     "last_run": {
       "date": "2026-11-16",
@@ -213,7 +237,7 @@
     ],
     [
       "2026-W44",
-      80
+      81
     ],
     [
       "2026-W45",
@@ -221,76 +245,100 @@
     ],
     [
       "2026-W46",
-      192
+      194
     ],
     [
       "2026-W47",
-      54
+      316
+    ],
+    [
+      "2026-W48",
+      210
+    ],
+    [
+      "2026-W49",
+      146
+    ],
+    [
+      "2026-W50",
+      55
+    ],
+    [
+      "2026-W51",
+      30
+    ],
+    [
+      "2026-W52",
+      145
+    ],
+    [
+      "2026-W53",
+      150
     ]
   ],
   "areas": [
     {
       "name": "Tests & benchmarks",
-      "lines": 133858,
+      "lines": 228582,
       "in_app": false
     },
     {
       "name": "Agent engine — loop, tools, memory, Round Table",
-      "lines": 81160,
+      "lines": 106921,
       "in_app": true
     },
     {
       "name": "Desktop app & chat UI",
-      "lines": 59484,
+      "lines": 92644,
       "in_app": true
     },
     {
       "name": "Dulus OS — the web desktop inside the app",
-      "lines": 44024,
-      "in_app": true
-    },
-    {
-      "name": "CLI",
-      "lines": 27561,
+      "lines": 45802,
       "in_app": true
     },
     {
       "name": "Extensions — plugins, skills, MCP",
-      "lines": 25355,
-      "in_app": true
-    },
-    {
-      "name": "Services — accounts, Fuel, telemetry",
-      "lines": 21186,
-      "in_app": false
-    },
-    {
-      "name": "Senses — screen, browser, voice, images, phone",
-      "lines": 20277,
-      "in_app": true
-    },
-    {
-      "name": "Model layer — providers, reasoning, routing",
-      "lines": 17627,
+      "lines": 30899,
       "in_app": true
     },
     {
       "name": "Build, install & update",
-      "lines": 16155,
+      "lines": 28947,
+      "in_app": false
+    },
+    {
+      "name": "CLI",
+      "lines": 27571,
+      "in_app": true
+    },
+    {
+      "name": "Senses — screen, browser, voice, images, phone",
+      "lines": 22275,
+      "in_app": true
+    },
+    {
+      "name": "Model layer — providers, reasoning, routing",
+      "lines": 19788,
+      "in_app": true
+    },
+    {
+      "name": "Services — accounts, Fuel, telemetry",
+      "lines": 15432,
       "in_app": false
     }
   ],
   "product": {
     "edition": "Dulus desktop app (the edition customers download)",
-    "tools": 117,
-    "core_tools": 79,
+    "tools": 127,
+    "core_tools": 89,
     "pack_tools": 38,
-    "tools_with_multiplexer": 128,
-    "slash_commands": 123,
-    "provider_integrations": 26,
-    "provider_registry_entries": 42,
+    "tools_with_multiplexer": 138,
+    "slash_commands": 131,
+    "provider_integrations": 27,
+    "provider_registry_entries": 45,
     "round_table_seats": 26,
-    "themes": 17,
+    "themes": 27,
     "reply_languages": 22,
     "reply_language_settings": 34,
     "mcp_catalog": 1800,

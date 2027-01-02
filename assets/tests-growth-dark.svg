@@ -1,57 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="380" viewBox="0 0 880 380" role="img" aria-labelledby="t d">
 <title id="t">Test functions in the suite, week by week</title>
-<desc id="d">Test functions written in both test suites, week by week from Jun 21, 2026 to Nov 16, 2026: from 882 to 6,905.</desc>
+<desc id="d">Test functions written in both test suites, week by week from Jun 21, 2026 to Dec 31, 2026: from 882 to 9,820.</desc>
 <style>text{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;} .num{font-variant-numeric:tabular-nums;}</style>
 <rect x="0.5" y="0.5" width="879" height="379" rx="12" fill="#1a1a19" stroke="rgba(255,255,255,0.10)"/>
 <text x="28" y="36" fill="#f0efec" font-size="17" font-weight="600">Test functions in the suite, week by week</text>
-<text x="28" y="58" fill="#c3c2b7" font-size="13">Both suites, static count · 882 → 6,905 since Jun 21, 2026 · 9,242 test cases collected today</text>
+<text x="28" y="58" fill="#c3c2b7" font-size="13">Both suites, static count · 882 → 9,820 since Jun 21, 2026 · 14,279 test cases collected Dec 31, 2026</text>
 <line x1="64" y1="330.0" x2="840" y2="330.0" stroke="#383835"/>
 <text class="num" x="54" y="334.0" fill="#898781" font-size="12" text-anchor="end">0</text>
-<line x1="64" y1="271.5" x2="840" y2="271.5" stroke="#2c2c2a"/>
-<text class="num" x="54" y="275.5" fill="#898781" font-size="12" text-anchor="end">2K</text>
-<line x1="64" y1="213.0" x2="840" y2="213.0" stroke="#2c2c2a"/>
-<text class="num" x="54" y="217.0" fill="#898781" font-size="12" text-anchor="end">4K</text>
-<line x1="64" y1="154.5" x2="840" y2="154.5" stroke="#2c2c2a"/>
-<text class="num" x="54" y="158.5" fill="#898781" font-size="12" text-anchor="end">6K</text>
+<line x1="64" y1="283.2" x2="840" y2="283.2" stroke="#2c2c2a"/>
+<text class="num" x="54" y="287.2" fill="#898781" font-size="12" text-anchor="end">2K</text>
+<line x1="64" y1="236.4" x2="840" y2="236.4" stroke="#2c2c2a"/>
+<text class="num" x="54" y="240.4" fill="#898781" font-size="12" text-anchor="end">4K</text>
+<line x1="64" y1="189.6" x2="840" y2="189.6" stroke="#2c2c2a"/>
+<text class="num" x="54" y="193.6" fill="#898781" font-size="12" text-anchor="end">6K</text>
+<line x1="64" y1="142.8" x2="840" y2="142.8" stroke="#2c2c2a"/>
+<text class="num" x="54" y="146.8" fill="#898781" font-size="12" text-anchor="end">8K</text>
 <line x1="64" y1="96.0" x2="840" y2="96.0" stroke="#2c2c2a"/>
-<text class="num" x="54" y="100.0" fill="#898781" font-size="12" text-anchor="end">8K</text>
-<line x1="116.4" y1="330" x2="116.4" y2="335" stroke="#383835"/>
-<text x="116.4" y="352" fill="#898781" font-size="12" text-anchor="middle">Jul</text>
-<line x1="279.0" y1="330" x2="279.0" y2="335" stroke="#383835"/>
-<text x="279.0" y="352" fill="#898781" font-size="12" text-anchor="middle">Aug</text>
-<line x1="441.5" y1="330" x2="441.5" y2="335" stroke="#383835"/>
-<text x="441.5" y="352" fill="#898781" font-size="12" text-anchor="middle">Sep</text>
+<text class="num" x="54" y="100.0" fill="#898781" font-size="12" text-anchor="end">10K</text>
+<line x1="104.2" y1="330" x2="104.2" y2="335" stroke="#383835"/>
+<text x="104.2" y="352" fill="#898781" font-size="12" text-anchor="middle">Jul</text>
+<line x1="228.8" y1="330" x2="228.8" y2="335" stroke="#383835"/>
+<text x="228.8" y="352" fill="#898781" font-size="12" text-anchor="middle">Aug</text>
+<line x1="353.5" y1="330" x2="353.5" y2="335" stroke="#383835"/>
+<text x="353.5" y="352" fill="#898781" font-size="12" text-anchor="middle">Sep</text>
+<line x1="474.1" y1="330" x2="474.1" y2="335" stroke="#383835"/>
+<text x="474.1" y="352" fill="#898781" font-size="12" text-anchor="middle">Oct</text>
 <line x1="598.8" y1="330" x2="598.8" y2="335" stroke="#383835"/>
-<text x="598.8" y="352" fill="#898781" font-size="12" text-anchor="middle">Oct</text>
-<line x1="761.4" y1="330" x2="761.4" y2="335" stroke="#383835"/>
-<text x="761.4" y="352" fill="#898781" font-size="12" text-anchor="middle">Nov</text>
-<path d="M64.0,330 L64.0,304.2 L100.7,303.5 L137.4,303.4 L174.1,303.4 L210.8,301.5 L247.5,300.1 L284.2,299.6 L320.9,299.4 L357.6,293.7 L394.3,290.7 L431.0,276.9 L467.7,270.9 L504.4,257.5 L541.1,245.8 L577.8,234.8 L614.5,223.4 L651.2,223.4 L687.9,204.2 L724.6,185.4 L761.4,172.9 L798.1,162.3 L834.8,134.7 L840.0,128.0 L840.0,330 Z" fill="#3987e5" fill-opacity="0.10"/>
-<polyline points="64.0,304.2 100.7,303.5 137.4,303.4 174.1,303.4 210.8,301.5 247.5,300.1 284.2,299.6 320.9,299.4 357.6,293.7 394.3,290.7 431.0,276.9 467.7,270.9 504.4,257.5 541.1,245.8 577.8,234.8 614.5,223.4 651.2,223.4 687.9,204.2 724.6,185.4 761.4,172.9 798.1,162.3 834.8,134.7 840.0,128.0" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-<circle cx="64.0" cy="304.2" r="9" fill="transparent"><title>Week ending Jun 21: 882 test functions</title></circle>
-<circle cx="100.7" cy="303.5" r="9" fill="transparent"><title>Week ending Jun 28: 907 test functions</title></circle>
-<circle cx="137.4" cy="303.4" r="9" fill="transparent"><title>Week ending Jul 5: 909 test functions</title></circle>
-<circle cx="174.1" cy="303.4" r="9" fill="transparent"><title>Week ending Jul 12: 909 test functions</title></circle>
-<circle cx="210.8" cy="301.5" r="9" fill="transparent"><title>Week ending Jul 19: 975 test functions</title></circle>
-<circle cx="247.5" cy="300.1" r="9" fill="transparent"><title>Week ending Jul 26: 1,021 test functions</title></circle>
-<circle cx="284.2" cy="299.6" r="9" fill="transparent"><title>Week ending Aug 2: 1,041 test functions</title></circle>
-<circle cx="320.9" cy="299.4" r="9" fill="transparent"><title>Week ending Aug 9: 1,047 test functions</title></circle>
-<circle cx="357.6" cy="293.7" r="9" fill="transparent"><title>Week ending Aug 16: 1,242 test functions</title></circle>
-<circle cx="394.3" cy="290.7" r="9" fill="transparent"><title>Week ending Aug 23: 1,343 test functions</title></circle>
-<circle cx="431.0" cy="276.9" r="9" fill="transparent"><title>Week ending Aug 30: 1,817 test functions</title></circle>
-<circle cx="467.7" cy="270.9" r="9" fill="transparent"><title>Week ending Sep 6: 2,022 test functions</title></circle>
-<circle cx="504.4" cy="257.5" r="9" fill="transparent"><title>Week ending Sep 13: 2,477 test functions</title></circle>
-<circle cx="541.1" cy="245.8" r="9" fill="transparent"><title>Week ending Sep 20: 2,879 test functions</title></circle>
-<circle cx="577.8" cy="234.8" r="9" fill="transparent"><title>Week ending Sep 27: 3,256 test functions</title></circle>
-<circle cx="614.5" cy="223.4" r="9" fill="transparent"><title>Week ending Oct 4: 3,645 test functions</title></circle>
-<circle cx="651.2" cy="223.4" r="9" fill="transparent"><title>Week ending Oct 11: 3,645 test functions</title></circle>
-<circle cx="687.9" cy="204.2" r="9" fill="transparent"><title>Week ending Oct 18: 4,301 test functions</title></circle>
-<circle cx="724.6" cy="185.4" r="9" fill="transparent"><title>Week ending Oct 25: 4,942 test functions</title></circle>
-<circle cx="761.4" cy="172.9" r="9" fill="transparent"><title>Week ending Nov 1: 5,372 test functions</title></circle>
-<circle cx="798.1" cy="162.3" r="9" fill="transparent"><title>Week ending Nov 8: 5,734 test functions</title></circle>
-<circle cx="834.8" cy="134.7" r="9" fill="transparent"><title>Week ending Nov 15: 6,678 test functions</title></circle>
-<circle cx="840.0" cy="128.0" r="9" fill="transparent"><title>Week ending Nov 16: 6,905 test functions</title></circle>
-<circle cx="64.0" cy="304.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
-<text class="num" x="64.0" y="289.2" fill="#f0efec" font-size="13" font-weight="600" text-anchor="start">882</text>
-<circle cx="840.0" cy="128.0" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
-<text class="num" x="840.0" y="113.0" fill="#f0efec" font-size="13" font-weight="600" text-anchor="end">6,905</text>
+<text x="598.8" y="352" fill="#898781" font-size="12" text-anchor="middle">Nov</text>
+<line x1="719.4" y1="330" x2="719.4" y2="335" stroke="#383835"/>
+<text x="719.4" y="352" fill="#898781" font-size="12" text-anchor="middle">Dec</text>
+<path d="M64.0,330 L64.0,309.4 L92.1,308.8 L120.3,308.7 L148.4,308.7 L176.6,307.2 L204.7,306.1 L232.9,305.6 L261.0,305.5 L289.2,300.9 L317.3,298.6 L345.5,287.5 L373.6,282.7 L401.7,271.7 L429.9,262.4 L458.0,253.8 L486.2,244.7 L514.3,244.7 L542.5,229.4 L570.6,213.9 L598.8,204.0 L626.9,195.5 L655.0,174.3 L683.2,142.0 L711.3,130.1 L739.5,125.6 L767.6,121.7 L795.8,120.3 L823.9,109.7 L840.0,100.2 L840.0,330 Z" fill="#3987e5" fill-opacity="0.10"/>
+<polyline points="64.0,309.4 92.1,308.8 120.3,308.7 148.4,308.7 176.6,307.2 204.7,306.1 232.9,305.6 261.0,305.5 289.2,300.9 317.3,298.6 345.5,287.5 373.6,282.7 401.7,271.7 429.9,262.4 458.0,253.8 486.2,244.7 514.3,244.7 542.5,229.4 570.6,213.9 598.8,204.0 626.9,195.5 655.0,174.3 683.2,142.0 711.3,130.1 739.5,125.6 767.6,121.7 795.8,120.3 823.9,109.7 840.0,100.2" fill="none" stroke="#3987e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="64.0" cy="309.4" r="9" fill="transparent"><title>Week ending Jun 21: 882 test functions</title></circle>
+<circle cx="92.1" cy="308.8" r="9" fill="transparent"><title>Week ending Jun 28: 907 test functions</title></circle>
+<circle cx="120.3" cy="308.7" r="9" fill="transparent"><title>Week ending Jul 5: 909 test functions</title></circle>
+<circle cx="148.4" cy="308.7" r="9" fill="transparent"><title>Week ending Jul 12: 909 test functions</title></circle>
+<circle cx="176.6" cy="307.2" r="9" fill="transparent"><title>Week ending Jul 19: 975 test functions</title></circle>
+<circle cx="204.7" cy="306.1" r="9" fill="transparent"><title>Week ending Jul 26: 1,021 test functions</title></circle>
+<circle cx="232.9" cy="305.6" r="9" fill="transparent"><title>Week ending Aug 2: 1,041 test functions</title></circle>
+<circle cx="261.0" cy="305.5" r="9" fill="transparent"><title>Week ending Aug 9: 1,047 test functions</title></circle>
+<circle cx="289.2" cy="300.9" r="9" fill="transparent"><title>Week ending Aug 16: 1,242 test functions</title></circle>
+<circle cx="317.3" cy="298.6" r="9" fill="transparent"><title>Week ending Aug 23: 1,343 test functions</title></circle>
+<circle cx="345.5" cy="287.5" r="9" fill="transparent"><title>Week ending Aug 30: 1,818 test functions</title></circle>
+<circle cx="373.6" cy="282.7" r="9" fill="transparent"><title>Week ending Sep 6: 2,023 test functions</title></circle>
+<circle cx="401.7" cy="271.7" r="9" fill="transparent"><title>Week ending Sep 13: 2,491 test functions</title></circle>
+<circle cx="429.9" cy="262.4" r="9" fill="transparent"><title>Week ending Sep 20: 2,890 test functions</title></circle>
+<circle cx="458.0" cy="253.8" r="9" fill="transparent"><title>Week ending Sep 27: 3,256 test functions</title></circle>
+<circle cx="486.2" cy="244.7" r="9" fill="transparent"><title>Week ending Oct 4: 3,645 test functions</title></circle>
+<circle cx="514.3" cy="244.7" r="9" fill="transparent"><title>Week ending Oct 11: 3,645 test functions</title></circle>
+<circle cx="542.5" cy="229.4" r="9" fill="transparent"><title>Week ending Oct 18: 4,301 test functions</title></circle>
+<circle cx="570.6" cy="213.9" r="9" fill="transparent"><title>Week ending Oct 25: 4,963 test functions</title></circle>
+<circle cx="598.8" cy="204.0" r="9" fill="transparent"><title>Week ending Nov 1: 5,383 test functions</title></circle>
+<circle cx="626.9" cy="195.5" r="9" fill="transparent"><title>Week ending Nov 8: 5,749 test functions</title></circle>
+<circle cx="655.0" cy="174.3" r="9" fill="transparent"><title>Week ending Nov 15: 6,654 test functions</title></circle>
+<circle cx="683.2" cy="142.0" r="9" fill="transparent"><title>Week ending Nov 22: 8,036 test functions</title></circle>
+<circle cx="711.3" cy="130.1" r="9" fill="transparent"><title>Week ending Nov 29: 8,542 test functions</title></circle>
+<circle cx="739.5" cy="125.6" r="9" fill="transparent"><title>Week ending Dec 6: 8,735 test functions</title></circle>
+<circle cx="767.6" cy="121.7" r="9" fill="transparent"><title>Week ending Dec 13: 8,902 test functions</title></circle>
+<circle cx="795.8" cy="120.3" r="9" fill="transparent"><title>Week ending Dec 20: 8,960 test functions</title></circle>
+<circle cx="823.9" cy="109.7" r="9" fill="transparent"><title>Week ending Dec 27: 9,416 test functions</title></circle>
+<circle cx="840.0" cy="100.2" r="9" fill="transparent"><title>Week ending Dec 31: 9,820 test functions</title></circle>
+<circle cx="64.0" cy="309.4" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
+<text class="num" x="64.0" y="294.4" fill="#f0efec" font-size="13" font-weight="600" text-anchor="start">882</text>
+<circle cx="840.0" cy="100.2" r="4.5" fill="#3987e5" stroke="#1a1a19" stroke-width="2"/>
+<text class="num" x="840.0" y="85.2" fill="#f0efec" font-size="13" font-weight="600" text-anchor="end">9,820</text>
 </svg>
