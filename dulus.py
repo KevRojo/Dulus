@@ -326,7 +326,7 @@ try:
     from importlib.metadata import version as _pkg_version
     VERSION = _pkg_version("dulus")
 except Exception:
-    VERSION = "3.15.20"  # dev fallback — keep in sync with pyproject.toml
+    VERSION = "3.15.21"  # dev fallback — keep in sync with pyproject.toml
 
 # ── Sentry error tracking (optional — graceful degradation if not installed) ─
 def _sentry_before_send(event, hint):
@@ -9072,14 +9072,17 @@ def _update_pip(sub: str) -> bool:
 
 
 def _load_news_entries() -> list[str]:
-    """Parse docs/news.md into ordered dispatch strings (newest first)."""
-    news_file = Path(__file__).parent / "docs" / "news.md"
-    if not news_file.exists():
-        return []
+    """Dispatches, newest first: the live feed, then the shipped docs/news.md."""
+    import radio_feed
+
     try:
-        content = news_file.read_text(encoding="utf-8")
+        content = (Path(__file__).parent / "docs" / "news.md").read_text(encoding="utf-8")
     except Exception:
-        return []
+        content = ""
+    return radio_feed.merge(_split_news(radio_feed.text()), _split_news(content))
+
+
+def _split_news(content: str) -> list[str]:
     entries: list[str] = []
     buf: list[str] = []
     for line in content.splitlines():
@@ -9375,14 +9378,9 @@ def cmd_news(args: str, state, config) -> bool:
         limit = 3  # default radio: top 3 :)
 
     if show_all:
-        news_file = Path(__file__).parent / "docs" / "news.md"
-        if not news_file.exists():
-            err("News file not found.")
-            return True
-        try:
-            content = news_file.read_text(encoding="utf-8")
-        except Exception as e:
-            err(f"Failed to read news: {e}")
+        content = "\n".join(_load_news_entries())
+        if not content:
+            err("News file not found or empty.")
             return True
         if _RICH:
             try:
@@ -11520,6 +11518,9 @@ def repl(config: dict, initial_prompt: str | None = None):
             "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠦⠤⢤⣤⣄⣀⣈⡉⣓⡦⢤⣄⣀⣀⣀⣀⣠⡴⠚⣽⣿⣭⡭⠭⠷⠒⠋⠀⠀⠀⠀⠀⠀⠀",
             "⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠛⠻⢾⣯⣧⣬⣭⣤⡶⠖⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
         ]
+        # Tune in now so the news is here by the time the board airs.
+        import radio_feed
+        radio_feed.start()
         _DULUS_LOGO.append("     " + clr("v" + VERSION, "green", "bold"))
         _DULUS_LOGO.append("     " + clr("📡 Dulus Radio  ·  ON AIR at boot", "cyan", "dim"))
         _DULUS_LOGO.append("                                                                 ")
