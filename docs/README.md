@@ -10,9 +10,6 @@ installation paths, screenshots, and feature tour, start with the
 |---|---|
 | Install Dulus and finish first-run setup | [Getting started](GETTING_STARTED.md) |
 | Understand the runtime end to end | [Architecture](architecture.md) |
-| Embed or extend Dulus from Python | [API guide](API.md) |
-| Explore modules and dependencies visually | [Interactive dependency graph](api.html) |
-| Build a plugin, provider, tool, or skill | [Contributing](CONTRIBUTING.md) |
 | Deploy the web and desktop surfaces | [Deployment](DEPLOYMENT.md) |
 | Review the security and permission model | [Security](SECURITY.md) |
 | Diagnose a common problem | [FAQ](FAQ.md) |
@@ -76,14 +73,13 @@ dulus --model ollama/qwen2.5-coder
 dulus -p "explain this repository and identify the safest first contribution"
 ```
 
-Before opening a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md), run the
+Before opening a pull request, run the
 focused tests for the files you touched, then run the complete suite.
 
 ## Versions and generated pages
 
 - [`news.md`](news.md) is the narrative release journal surfaced by `/news`.
 - [`CHANGELOG.md`](CHANGELOG.md) is the compact structured history.
-- [`api.html`](api.html) is generated from the current Python source.
 - [`index.html`](index.html) is the GitHub Pages product tour.
 
 If a generated page disagrees with the source, the source is authoritative.

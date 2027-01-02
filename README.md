@@ -45,7 +45,7 @@
 
 <!-- release-scans:start -->
 > **Release v7.1.0 · VirusTotal reports for 7 files**
-> Windows, Linux and macOS Intel: [reports, exact downloads and SHA-256 checksums](SECURITY.md#virustotal-reports-v710).
+> Windows, Linux and macOS Intel: [reports, exact downloads and SHA-256 checksums](https://github.com/KevRojo/Dulus/blob/main/SECURITY.md#virustotal-reports-v710).
 >
 > Reports apply to the exact files listed. They are not signing certifications, independent security audits or guarantees. Keep your antivirus enabled.
 <!-- release-scans:end -->
