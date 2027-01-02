@@ -11,6 +11,14 @@
 <p align="center">
 <a href="https://trendshift.io/repositories/28401?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-28401" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/28401/daily?language=Python" alt="KevRojo%2FDulus | Trendshift" width="250" height="55"/></a>
 </p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-dark.svg">
+    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="14,279 automated tests, 99.7% passing · 2,779 commits in 193 days · 725 pull requests, 724 merged by a human · 127 built-in tools · 26 Round Table seats">
+  </picture>
+</p>
+
 <p align="center">
   <a href="https://dulus.ai/download/"><b>Download the app</b></a> ·
   <a href="https://dulus.ai/pricing/"><b>Plans</b></a> ·
@@ -30,13 +38,6 @@
 <p align="center"><img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/gifs/agent.gif" width="880" alt="Dulus fixing a failing test: it searches, reads and runs the test, takes a steer mid-task, fixes the cause and runs the suite again"></p>
 
 <p align="center"><a href="https://dulus.ai/download/"><b>Download free</b></a> · <a href="https://dulus.online/account/?plan=operator#plans"><b>Get Operator: $59.97 of Fuel for $19.99 a month</b></a> · <a href="https://dulus.ai/pricing/">Plans</a></p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-dark.svg">
-    <img src="https://raw.githubusercontent.com/KevRojo/Dulus/main/assets/at-a-glance-light.svg" width="880" alt="14,279 automated tests, 99.7% passing · 2,779 commits in 193 days · 725 pull requests, 724 merged by a human · 127 built-in tools · 26 Round Table seats">
-  </picture>
-</p>
 
 <p align="center"><b>70,000+ open capabilities, one click away.</b><br>~69,000 skills · ~1,900 MCP servers · 1,946 plugins from the Anthropic and Hermes ecosystems. Every one open-licensed, and Auto-adapt turns them into native Dulus tools.</p>
 
