@@ -127,7 +127,10 @@ dependencies = [
     # purpose: it's a first-class Dulus feature (mem_palace is ON by default)
     # and the chromadb wheels resolve fine on regular targets. The per-turn
     # search is now guarded so a slow/stuck backend can't freeze the REPL.
-    "mempalace>=3.3.4",
+    # No win_arm64 wheels upstream (chromadb; litellm, fastuuid, tiktoken, grpcio):
+    # pip would compile Rust/C++ and abort the whole install. Both are imported
+    # lazily, so Windows on ARM installs without them.
+    "mempalace>=3.3.4; sys_platform != 'win32' or platform_machine != 'ARM64'",
     # Voice I/O — mic capture + cloud TTS. On by default so `/voice` works out
     # of the box; silent no-op on headless boxes with no audio device.
     "sounddevice",
@@ -142,7 +145,7 @@ dependencies = [
     # LiteLLM unified gateway — one provider entry, 100+ backends. Bundled by
     # default so the welcome wizard's litellm option works without a second
     # install step.
-    "litellm>=1.50.0",
+    "litellm>=1.50.0; sys_platform != 'win32' or platform_machine != 'ARM64'",
 ]
 
 # mempalace pulls chromadb (26 transitive deps incl. numpy + onnxruntime),
