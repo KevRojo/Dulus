@@ -9,7 +9,6 @@ installation paths, screenshots, and feature tour, start with the
 | I want to… | Read |
 |---|---|
 | Install Dulus and finish first-run setup | [Getting started](GETTING_STARTED.md) |
-| Understand the runtime end to end | [Architecture](architecture.md) |
 | Deploy the web and desktop surfaces | [Deployment](DEPLOYMENT.md) |
 | Review the security and permission model | [Security](SECURITY.md) |
 | Diagnose a common problem | [FAQ](FAQ.md) |

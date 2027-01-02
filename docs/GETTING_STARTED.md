@@ -399,7 +399,6 @@ Then run `dulus` again to re-run the welcome wizard.
 
 ## Next Steps
 
-- Read the [Architecture Guide](ARCHITECTURE.md) to understand how Dulus works under the hood
 - Join the community on [X / @KevRojo](https://x.com/KevRojo)
 
 ---

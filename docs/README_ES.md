@@ -237,7 +237,7 @@ GPLv3. Forkealo, modificalo, redistribuilo — pero mantenlo abierto.
 
 <div align="center">
 
-**[Primeros Pasos](GETTING_STARTED.md)** · **[Arquitectura](ARCHITECTURE.md)** · **[FAQ](FAQ.md)**
+**[Primeros Pasos](GETTING_STARTED.md)** · **[FAQ](FAQ.md)**
 
 <p><sub>Construido con garras por <a href="https://github.com/KevRojo">KevRojo</a> · Santo Domingo, Republica Dominicana · 2026</sub></p>
 

@@ -296,7 +296,7 @@ GPLv3. Fork it, modify it, redistribute it — but keep it open.
 
 <div align="center">
 
-**[Getting Started](GETTING_STARTED.md)** · **[Architecture](ARCHITECTURE.md)** · **[FAQ](FAQ.md)**
+**[Getting Started](GETTING_STARTED.md)** · **[FAQ](FAQ.md)**
 
 <p><sub>Built with talons by <a href="https://github.com/KevRojo">KevRojo</a> · Santo Domingo, Dominican Republic · 2026</sub></p>
 
